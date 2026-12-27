@@ -18,7 +18,15 @@ Native Mac-Oberfläche mit SwiftUI nach Apples Gestaltungsregeln (Skill `apple-d
 
 ## Befehle
 
-<!-- Folgt mit dem Xcode-Projekt: Bauen, Starten, Testen -->
+Einmalig zum Signieren: `Config/Local.xcconfig.example` nach `Config/Local.xcconfig` kopieren und dort `DEVELOPMENT_TEAM` eintragen. Ohne Team schlägt der Bau beim Signieren fehl. Die Datei wird nicht committet.
+
+```bash
+# Testen
+swift test --package-path Core
+
+# Bauen (erzeugt vorher das Xcode-Projekt aus project.yml)
+xcodegen generate && xcodebuild -project RapidFileCreator.xcodeproj -scheme RapidFileCreator -configuration Debug -derivedDataPath build/dd build
+```
 
 ## Ablage
 

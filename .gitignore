@@ -32,3 +32,5 @@ DerivedData/
 .build/
 xcuserdata/
 *.xcuserstate
+*.xcodeproj/
+Config/Local.xcconfig

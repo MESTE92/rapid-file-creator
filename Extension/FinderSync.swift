@@ -1,0 +1,125 @@
+import Cocoa
+import FinderSync
+import RapidFileCore
+import os
+
+/// Shows the menu in Finder and passes the choice on to the app. It creates no files.
+final class FinderSync: FIFinderSync {
+    private static let logger = Logger(subsystem: "de.mst-labs.rapidfilecreator", category: "extension")
+    private static let wakeURL = URL(string: "rapidfilecreator://wake")!
+
+    override init() {
+        super.init()
+        updateDirectories()
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [
+            NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification,
+            NSWorkspace.didRenameVolumeNotification,
+        ] {
+            center.addObserver(self, selector: #selector(volumesChanged(_:)), name: name, object: nil)
+        }
+    }
+
+    @objc private func volumesChanged(_ notification: Notification) {
+        updateDirectories()
+    }
+
+    /// "/" covers only the startup volume, so every other volume is listed too.
+    private func updateDirectories() {
+        var directories: Set<URL> = [URL(fileURLWithPath: "/", isDirectory: true)]
+        let volumes = FileManager.default.mountedVolumeURLs(
+            includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes])
+        directories.formUnion(volumes ?? [])
+        FIFinderSyncController.default().directoryURLs = directories
+    }
+
+    // MARK: - Menu
+
+    override func menu(for menuKind: FIMenuKind) -> NSMenu? {
+        // Finder copies the menu: only title, image, tag and action of an item survive.
+        // The two places therefore differ by their action.
+        let action: Selector
+        switch menuKind {
+        case .contextualMenuForContainer:
+            action = #selector(createOnFreeSpace(_:))
+        case .contextualMenuForItems:
+            guard selectedFolder() != nil else { return nil }
+            action = #selector(createInSelectedFolder(_:))
+        default:
+            return nil
+        }
+
+        let types = MenuRules.types(in: settings())
+        guard !types.isEmpty else { return nil }
+
+        let submenu = NSMenu(title: "")
+        for (index, type) in types.enumerated() {
+            let item = NSMenuItem(title: type.menuTitle, action: action, keyEquivalent: "")
+            item.tag = index
+            submenu.addItem(item)
+        }
+        let root = NSMenuItem(title: String(localized: "New File"), action: nil, keyEquivalent: "")
+        root.submenu = submenu
+        let menu = NSMenu(title: "")
+        menu.addItem(root)
+        return menu
+    }
+
+    private func settings() -> AppSettings {
+        AppGroup.directory.map { SettingsStore(directory: $0).load() } ?? .standard
+    }
+
+    private func selectedFolder() -> URL? {
+        guard let items = FIFinderSyncController.default().selectedItemURLs(), items.count == 1 else {
+            return nil
+        }
+        return MenuRules.folder(forSelected: items[0])
+    }
+
+    // MARK: - Actions
+
+    @objc private func createOnFreeSpace(_ sender: NSMenuItem) {
+        guard let folder = FIFinderSyncController.default().targetedURL() else { return }
+        let reveals = MenuRules.revealsFile(onFreeSpace: true, folder: folder, desktop: desktop())
+        send(sender, folder: folder, revealsFile: reveals)
+    }
+
+    @objc private func createInSelectedFolder(_ sender: NSMenuItem) {
+        guard let folder = selectedFolder() else { return }
+        send(sender, folder: folder, revealsFile: false)
+    }
+
+    /// The home folder of the user; inside the sandbox the usual APIs name the container.
+    private func desktop() -> URL {
+        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
+        return URL(fileURLWithPath: home, isDirectory: true)
+            .appendingPathComponent("Desktop", isDirectory: true)
+    }
+
+    private func send(_ item: NSMenuItem, folder: URL, revealsFile: Bool) {
+        guard let type = MenuRules.chosenType(tag: item.tag, title: item.title, in: settings()) else {
+            Self.logger.error("The chosen menu entry no longer exists")
+            return
+        }
+        guard let directory = AppGroup.directory else {
+            Self.logger.error("No app group directory")
+            return
+        }
+        let request = CreateRequest(
+            action: .create(typeID: type.id), folder: folder, revealsFile: revealsFile)
+        do {
+            try RequestQueue(directory: directory).enqueue(request)
+        } catch {
+            Self.logger.error("Request not saved: \(error, privacy: .private)")
+            return
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        configuration.addsToRecentItems = false
+        NSWorkspace.shared.open(Self.wakeURL, configuration: configuration) { _, error in
+            if let error {
+                Self.logger.error("Waking the app failed: \(error, privacy: .private)")
+            }
+        }
+    }
+}

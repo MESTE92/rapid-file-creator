@@ -1,0 +1,86 @@
+name: RapidFileCreator
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: en
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: Apple Development
+    PROVISIONING_PROFILE_SPECIFIER: ""
+    SWIFT_EMIT_LOC_STRINGS: YES
+  configs:
+    Release:
+      # get-task-allow belongs into Debug builds only.
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+      ONLY_ACTIVE_ARCH: NO
+packages:
+  RapidFileCore:
+    path: Core
+targets:
+  RapidFileCreator:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - package: RapidFileCore
+      - target: RapidFileCreatorFinder
+        embed: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Rapid File Creator
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        AppGroupID: $(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator
+        CFBundleURLTypes:
+          - CFBundleURLName: de.mst-labs.rapidfilecreator
+            CFBundleURLSchemes: [rapidfilecreator]
+        # The sidebar glyph for drives; without it Finder shows the app icon there.
+        CFBundleIcons:
+          CFBundlePrimaryIcon:
+            CFBundleSymbolName: DriveSidebarTemplate
+    entitlements:
+      path: App/RapidFileCreator.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator]
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.user-selected.executable: true
+        com.apple.security.files.bookmarks.app-scope: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.mst-labs.rapidfilecreator
+    scheme: {}
+  RapidFileCreatorFinder:
+    type: app-extension
+    platform: macOS
+    sources: [Extension]
+    dependencies:
+      - package: RapidFileCore
+    info:
+      path: Extension/Info.plist
+      properties:
+        CFBundleDisplayName: Rapid File Creator
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroupID: $(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.FinderSync
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FinderSync
+    entitlements:
+      path: Extension/RapidFileCreatorFinder.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.mst-labs.rapidfilecreator.finder

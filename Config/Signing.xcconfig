@@ -1,0 +1,3 @@
+// Signing needs your team. Copy Local.xcconfig.example to Local.xcconfig and fill it in;
+// Local.xcconfig stays on your Mac.
+#include? "Local.xcconfig"
