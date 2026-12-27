@@ -14,6 +14,9 @@ import Testing
 @Test func extensionInput() {
     #expect(FileNaming.normalizedExtension(" .conf ") == "conf")
     #expect(FileNaming.normalizedExtension("tar.gz") == "tar.gz")
+    #expect(FileNaming.normalizedExtension("conf.") == "conf")
+    #expect(FileNaming.normalizedExtension(". conf") == "conf")
+    #expect(FileNaming.normalizedExtension("tar..gz") == "tar.gz")
 }
 
 @Test(arguments: [
@@ -23,6 +26,14 @@ import Testing
     ("a:b", .invalidCharacter),
     ("a\0b", .invalidCharacter),
     ("a/\u{301}b", .invalidCharacter),  // combining mark must not hide the slash
+    ("a\nb", .invalidCharacter),
+    ("a\rb", .invalidCharacter),
+    ("a\tb", .invalidCharacter),
+    ("a.txt\n", .invalidCharacter),
+    ("a\u{7F}b", .invalidCharacter),
+    ("a\u{85}b", .invalidCharacter),
+    ("a\u{2028}b", .invalidCharacter),
+    ("a\u{2029}b", .invalidCharacter),
     (".", .reserved),
     ("..", .reserved),
     (String(repeating: "a", count: 256), .tooLong),
@@ -32,7 +43,7 @@ func invalidNames(name: String, error: FileNaming.NameError) {
     #expect(throws: error) { try FileNaming.validate(name) }
 }
 
-@Test(arguments: ["Größe 📄.txt", ".env", "...", String(repeating: "a", count: 255)])
+@Test(arguments: ["Größe 📄.txt", "👩\u{200D}💻.txt", ".env", "...", String(repeating: "a", count: 255)])
 func validNames(name: String) {
     #expect(throws: Never.self) { try FileNaming.validate(name) }
 }

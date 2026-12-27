@@ -17,8 +17,10 @@ public enum FileNaming {
 
     /// Turns typed input such as " .conf " into the bare extension "conf".
     public static func normalizedExtension(_ input: String) -> String {
-        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        return String(trimmed.drop { $0 == "." })
+        input.split(separator: ".")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: ".")
     }
 
     /// Checks a complete file name, including its extension.
@@ -28,6 +30,12 @@ public enum FileNaming {
         }
         // Compare scalars: a combining mark would merge with "/" into one Character.
         if name.unicodeScalars.contains(where: { $0 == "/" || $0 == ":" || $0 == "\0" }) {
+            throw .invalidCharacter
+        }
+        // Not CharacterSet.controlCharacters: it also holds the joiner used inside emoji.
+        if name.unicodeScalars.contains(where: {
+            $0.properties.generalCategory == .control || CharacterSet.newlines.contains($0)
+        }) {
             throw .invalidCharacter
         }
         if name == "." || name == ".." {
