@@ -84,6 +84,14 @@ extension AppSettings {
         return true
     }
 
+    /// What the label field saves while it is edited. An empty field stands for the label it
+    /// had before, not for the last letter that was left of it.
+    public mutating func editLabel(id: String, to label: String, startedWith original: String) {
+        if !renameType(id: id, to: label) {
+            renameType(id: id, to: original)
+        }
+    }
+
     /// Whether this is a shipped type whose content the user has changed.
     public func isTemplateChanged(id: String) -> Bool {
         guard let type = types.first(where: { $0.id == id }), type.isBuiltIn,

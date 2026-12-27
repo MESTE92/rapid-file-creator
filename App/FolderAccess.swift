@@ -71,7 +71,7 @@ final class FolderAccess: NSObject, ObservableObject {
                 return data
             }
             started.append(url)
-            entries.append(entry(for: url))
+            entries.append(entry(for: url, bookmark: data))
             guard isStale else { return data }
             return (try? url.bookmarkData(options: .withSecurityScope)) ?? data
         }
@@ -86,27 +86,45 @@ final class FolderAccess: NSObject, ObservableObject {
         if folders != list { folders = list }
     }
 
-    private func entry(for url: URL) -> GrantedFolder {
-        GrantedFolder(id: url.path, path: url.path, name: displayName(of: url), isReachable: true)
+    /// The volume is the one the bookmark was made on; without a bookmark, the present one.
+    private func entry(for url: URL, bookmark: Data? = nil) -> GrantedFolder {
+        let volume =
+            if let bookmark {
+                URL.resourceValues(forKeys: [.volumeUUIDStringKey], fromBookmarkData: bookmark)?
+                    .volumeUUIDString
+            } else {
+                (try? url.resourceValues(forKeys: [.volumeUUIDStringKey]))?.volumeUUIDString
+            }
+        return GrantedFolder(
+            id: (volume ?? "") + url.path, path: url.path, name: displayName(of: url), isReachable: true,
+            volume: volume)
     }
 
     /// What the bookmark itself remembers; nothing is resolved or mounted.
     private func unreachableEntry(for data: Data) -> GrantedFolder {
         let values = URL.resourceValues(
-            forKeys: [.pathKey, .localizedNameKey, .nameKey], fromBookmarkData: data)
+            forKeys: [.pathKey, .localizedNameKey, .nameKey, .volumeUUIDStringKey],
+            fromBookmarkData: data)
         let path = values?.path
         let name =
             values?.localizedName ?? values?.name ?? path.map { URL(fileURLWithPath: $0).lastPathComponent }
+        let volume = values?.volumeUUIDString
+        // Without a volume the path says too little, so such an entry stands for itself only.
+        let id = if let volume, let path { volume + path } else { data.base64EncodedString() }
         return GrantedFolder(
-            id: path ?? data.base64EncodedString(), path: path,
-            name: name ?? String(localized: "Unknown Folder"), isReachable: false)
+            id: id, path: path, name: name ?? String(localized: "Unknown Folder"), isReachable: false,
+            volume: volume)
     }
 
     /// The bookmarks that do not stand for `folder`.
     private func bookmarks(without folder: GrantedFolder) -> [Data] {
         bookmarks.filter { data in
-            let other = resolve(data).map { entry(for: $0.url) } ?? unreachableEntry(for: data)
-            return other.id != folder.id && !folder.isSameFolder(as: other.path)
+            // Also the row of a bookmark that resolves but gives no access, which `restore`
+            // lists as unreachable.
+            let unreachable = unreachableEntry(for: data)
+            if unreachable.id == folder.id { return false }
+            let other = resolve(data).map { entry(for: $0.url, bookmark: data) } ?? unreachable
+            return !other.isSameGrant(as: folder)
         }
     }
 
@@ -215,14 +233,14 @@ final class FolderAccess: NSObject, ObservableObject {
     /// Takes back the grant. No file is touched.
     func remove(_ folder: GrantedFolder) {
         bookmarks = bookmarks(without: folder)
-        chosen.removeAll { folder.isSameFolder(as: $0.path) }
+        chosen.removeAll { entry(for: $0).isSameGrant(as: folder) }
         restore()
     }
 
     private func add(_ url: URL) {
         do {
             let data = try url.bookmarkData(options: .withSecurityScope)
-            bookmarks = bookmarks(without: entry(for: url)) + [data]
+            bookmarks = bookmarks(without: entry(for: url, bookmark: data)) + [data]
         } catch {
             Self.logger.error("Folder access not saved: \(error, privacy: .private)")
         }

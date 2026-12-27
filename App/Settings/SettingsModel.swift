@@ -53,13 +53,18 @@ final class SettingsModel: ObservableObject {
         return changed.types.last?.id
     }
 
-    /// Throws if the choice could not be saved.
+    /// Throws if the choice could not be saved; then the switch keeps showing what is in the file.
     func turnOffHiddenFileHint() throws {
         // Without readable settings the store refuses to save, and says why.
         guard var changed = settings else { return try store.turnOffHiddenFileHint() }
         changed.showsHiddenFileHint = false
+        do {
+            try store.save(changed)
+        } catch {
+            saveFailed = true
+            throw error
+        }
         settings = changed
-        try store.save(changed)
         saveFailed = false
     }
 

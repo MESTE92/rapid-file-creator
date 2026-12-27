@@ -137,4 +137,17 @@ import Testing
         #expect(!done3)
         #expect(settings == .standard)
     }
+
+    @Test func aLabelFieldLeftEmptyKeepsTheLabelFromBeforeEditing() throws {
+        var settings = AppSettings.standard
+        // Deleted letter by letter.
+        for typed in ["Tex", "Te", "T", ""] {
+            settings.editLabel(id: "txt", to: typed, startedWith: "Text")
+        }
+        #expect(settings == .standard)
+        settings.editLabel(id: "txt", to: "N", startedWith: "Text")
+        #expect(try type("txt", in: settings).label == "N")
+        settings.editLabel(id: "txt", to: "  ", startedWith: "Text")
+        #expect(settings == .standard)
+    }
 }

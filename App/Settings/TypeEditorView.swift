@@ -7,11 +7,16 @@ struct TypeEditorView: View {
     let type: FileType
     /// What the field shows; an empty label is not taken over.
     @State private var label: String
+    /// The label from the start of editing, which comes back if the field is left empty.
+    @State private var original: String
+    @FocusState private var isEditingLabel: Bool
+    @State private var isConfirmingReset = false
 
     init(model: SettingsModel, type: FileType) {
         self.model = model
         self.type = type
         _label = State(initialValue: type.label)
+        _original = State(initialValue: type.label)
     }
 
     var body: some View {
@@ -20,10 +25,16 @@ struct TypeEditorView: View {
                 switch type.naming {
                 case .ext(let ext):
                     TextField("Label:", text: $label)
+                        .focused($isEditingLabel)
+                        // Saved at once, so closing or quitting has nothing left to do.
                         .onChange(of: label) { _, new in
-                            model.change { $0.renameType(id: type.id, to: new) }
+                            model.change { $0.editLabel(id: type.id, to: new, startedWith: original) }
                         }
-                    if label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        .onChange(of: isEditingLabel) { _, isEditing in
+                            if isEditing { original = type.label } else { restoreEmptyLabel() }
+                        }
+                        .onDisappear { restoreEmptyLabel() }
+                    if isLabelEmpty {
                         Label("The label must not be empty.", systemImage: "exclamationmark.triangle")
                             .font(.callout)
                     }
@@ -55,10 +66,25 @@ struct TypeEditorView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button("Reset") { model.change { $0.resetTemplate(id: type.id) } }
+                Button("Reset") { isConfirmingReset = true }
                     .disabled(model.settings?.isTemplateChanged(id: type.id) != true)
             }
         }
+        .alert("Reset the start content?", isPresented: $isConfirmingReset) {
+            Button("Reset", role: .destructive) { model.change { $0.resetTemplate(id: type.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your own content will be lost.")
+        }
+    }
+
+    private var isLabelEmpty: Bool {
+        label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The settings already hold the earlier label; the field shows it again.
+    private func restoreEmptyLabel() {
+        if isLabelEmpty { label = original }
     }
 
     /// Only shows the naming: it is fixed once the type exists.
@@ -181,6 +207,7 @@ private struct TemplateEditor: NSViewRepresentable {
         view.isAutomaticQuoteSubstitutionEnabled = false
         view.isAutomaticDashSubstitutionEnabled = false
         view.isAutomaticTextReplacementEnabled = false
+        view.inlinePredictionType = .no
         view.isAutomaticSpellingCorrectionEnabled = false
         view.isContinuousSpellCheckingEnabled = false
         view.isGrammarCheckingEnabled = false

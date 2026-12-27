@@ -1105,6 +1105,22 @@
         }
       }
     },
+    "Reset the start content?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startinhalt zurücksetzen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset the start content?"
+          }
+        }
+      }
+    },
     "Select a file type on the left." : {
       "localizations" : {
         "de" : {
@@ -1677,6 +1693,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You are not allowed to create files in this folder."
+          }
+        }
+      }
+    },
+    "Your own content will be lost." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der eigene Inhalt geht dabei verloren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own content will be lost."
           }
         }
       }
