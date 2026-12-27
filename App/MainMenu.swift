@@ -11,7 +11,7 @@ enum MainMenu {
         main.addItem(
             submenu(
                 String(localized: "File"),
-                [item(String(localized: "Close Window"), #selector(NSWindow.performClose(_:)), "w")]))
+                [item(String(localized: "Close Window"), #selector(AppDelegate.closeWindow(_:)), "w")]))
 
         let redo = item(String(localized: "Redo"), Selector(("redo:")), "z")
         redo.keyEquivalentModifierMask = [.command, .shift]

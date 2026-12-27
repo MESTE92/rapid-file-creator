@@ -10,7 +10,7 @@ extension FileCreatorError {
         case .invalidName(.empty):
             String(localized: "The file name is empty.")
         case .invalidName(.invalidCharacter):
-            String(localized: "The file name contains a character that is not allowed.")
+            String(localized: "The file name must not contain “/”, “:” or control characters such as line breaks.")
         case .invalidName(.reserved):
             String(localized: "This file name is reserved by the system.")
         case .invalidName(.tooLong):
@@ -21,6 +21,8 @@ extension FileCreatorError {
             String(localized: "There is not enough free space.")
         case .folderMissing:
             String(localized: "The folder no longer exists.")
+        case .accessEnded:
+            String(localized: "Access to this folder is no longer allowed. Choose the menu entry again.")
         case .other(let code):
             String(localized: "The file could not be created. (System error \(code))")
         }

@@ -6,8 +6,16 @@ import Cocoa
 final class MessagePresenter: NSObject {
     private var alerts: [(alert: NSAlert, action: (() -> Void)?)] = []
 
-    /// "OK" is the default; `button` adds a second one that also runs `action`.
+    private var keyMonitor: Any?
+
+    /// "OK" is the default, also chosen by Esc and ⌘W; `button` adds a second one that also runs `action`.
     func show(_ title: String, _ text: String, button extra: String? = nil, action: (() -> Void)? = nil) {
+        if keyMonitor == nil {
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self else { return event }
+                return self.filter(event)
+            }
+        }
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = text
@@ -27,6 +35,18 @@ final class MessagePresenter: NSObject {
         AppWindows.opened(alert.window)
         AppWindows.comeForward()
         alert.window.makeKeyAndOrderFront(nil)
+    }
+
+    private func filter(_ event: NSEvent) -> NSEvent? {
+        guard let alert = alerts.first(where: { $0.alert.window == event.window })?.alert else { return event }
+        // A key still held from the window before must not answer a message unread.
+        if event.isARepeat { return nil }
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        let isClose = modifiers == .command && event.charactersIgnoringModifiers == "w"
+        let isEscape = event.keyCode == 53
+        guard isEscape || isClose else { return event }
+        alert.buttons.first?.performClick(nil)
+        return nil
     }
 
     @objc private func dismiss(_ sender: NSButton) {

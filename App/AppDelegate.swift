@@ -35,6 +35,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         processPending()
     }
 
+    /// ⌘W. A folder panel has to be cancelled, not just closed: only then it answers, and
+    /// the requests behind it go on.
+    @objc func closeWindow(_ sender: Any?) {
+        if let panel = NSApp.keyWindow as? NSSavePanel {
+            panel.cancel(sender)
+        } else {
+            NSApp.keyWindow?.performClose(sender)
+        }
+    }
+
     private func processPending() {
         guard let handler else { return }
         Task { await handler.processPending() }

@@ -110,9 +110,13 @@ final class FolderAccess: ObservableObject {
         FileManager.default.displayName(atPath: folder.path)
     }
 
-    /// Runs `body` if the app may write in `folder`, and throws `noPermission` otherwise.
-    func withAccess<T>(to folder: URL, _ body: () throws -> T) throws -> T {
-        guard covers(folder) else { throw FileCreatorError.noPermission }
+    /// Runs `body` if `folder` is there and the app may write in it.
+    func withAccess<T>(
+        to folder: URL, _ body: () throws(FileCreatorError) -> T
+    ) throws(FileCreatorError) -> T {
+        if let problem = FileCreatorError.problem(with: folder, isCovered: covers(folder)) {
+            throw problem
+        }
         return try body()
     }
 

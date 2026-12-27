@@ -4,7 +4,35 @@ public enum FileCreatorError: Error, Equatable {
     case alreadyExists(String)
     case invalidName(FileNaming.NameError)
     case noPermission, diskFull, folderMissing
+    /// The folder is there, but the app's permission for it is not any more.
+    case accessEnded
     case other(Int32)
+
+    /// Why nothing can be created in `folder`, if so. A folder that is not there, for example
+    /// on a removed drive, is reported as missing whether or not access is still allowed.
+    public static func problem(with folder: URL, isCovered: Bool) -> FileCreatorError? {
+        var info = stat()
+        if stat(folder.path, &info) != 0 {
+            // Without the right to look, nothing is known about the folder.
+            if errno != EACCES && errno != EPERM { return .folderMissing }
+        } else if info.st_mode & S_IFMT != S_IFDIR {
+            return .folderMissing
+        }
+        return isCovered ? nil : .accessEnded
+    }
+
+    /// The kind of error without the file name, for the log.
+    public var kind: String {
+        switch self {
+        case .alreadyExists: "alreadyExists"
+        case .invalidName: "invalidName"
+        case .noPermission: "noPermission"
+        case .diskFull: "diskFull"
+        case .folderMissing: "folderMissing"
+        case .accessEnded: "accessEnded"
+        case .other(let code): "other \(code)"
+        }
+    }
 
     /// Translates an `errno` value from creating or writing the file `name`.
     init(code: Int32, name: String) {

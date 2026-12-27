@@ -12,8 +12,12 @@ final class DialogPresenter: NSObject, NSWindowDelegate {
         let window = Self.makeWindow(model, title: title)
         window.delegate = self
         window.center()
-        let offset = CGFloat(windows.count) * Self.cascade
-        window.setFrameOrigin(NSPoint(x: window.frame.minX + offset, y: window.frame.minY - offset))
+        if let visible = (windows.last?.screen ?? window.screen ?? NSScreen.main)?.visibleFrame {
+            window.setFrameOrigin(
+                WindowCascade.origin(
+                    after: windows.last?.frame.origin, start: window.frame.origin,
+                    size: window.frame.size, visible: visible, step: Self.cascade))
+        }
         windows.append(window)
         AppWindows.opened(window)
         AppWindows.comeForward()

@@ -42,7 +42,7 @@ final class RequestHandler {
                 return
             }
             guard await makeAccessible(folder) else { return }
-            let failure = create(in: folder, reveal: request.revealsFile) {
+            let failure = create(in: folder, reveal: request.revealsFile) { () throws(FileCreatorError) in
                 try creator.create(type: type, baseName: String(localized: "New File"), in: folder)
             }
             if let failure { report(failure) }
@@ -62,8 +62,7 @@ final class RequestHandler {
     private func makeAccessible(_ folder: URL) async -> Bool {
         if access.covers(folder) { return true }
         // No point in asking for a folder that is gone.
-        var info = stat()
-        if lstat(folder.path, &info) != 0, errno == ENOENT {
+        if FileCreatorError.problem(with: folder, isCovered: false) == .folderMissing {
             report(FileCreatorError.folderMissing.text)
             return false
         }
@@ -75,7 +74,9 @@ final class RequestHandler {
     }
 
     /// Creates a file by whatever way, then shows it. Returns why it could not be created.
-    private func create(in folder: URL, reveal: Bool, _ body: () throws -> URL) -> String? {
+    private func create(
+        in folder: URL, reveal: Bool, _ body: () throws(FileCreatorError) -> URL
+    ) -> String? {
         do {
             let url = try access.withAccess(to: folder, body)
             if reveal && !url.lastPathComponent.hasPrefix(".") {
@@ -83,12 +84,10 @@ final class RequestHandler {
             }
             hints.fileCreated(named: url.lastPathComponent)
             return nil
-        } catch let error as FileCreatorError {
-            Self.logger.error("File not created: \(String(describing: error), privacy: .private)")
-            return error.text
         } catch {
-            Self.logger.error("File not created: \(error, privacy: .private)")
-            return error.localizedDescription
+            // Only the kind: some errors carry the typed name.
+            Self.logger.error("File not created: \(error.kind, privacy: .public)")
+            return error.text
         }
     }
 
@@ -101,7 +100,7 @@ final class RequestHandler {
             types: store.load().types
         ) { [weak self] file in
             guard let self else { return nil }
-            return create(in: folder, reveal: request.revealsFile) {
+            return create(in: folder, reveal: request.revealsFile) { () throws(FileCreatorError) in
                 try creator.create(
                     name: file.name, contents: file.contents, executable: file.isExecutable, in: folder)
             }
@@ -114,11 +113,12 @@ final class RequestHandler {
 
     private func suggestedTextName(in folder: URL) -> String {
         let baseName = String(localized: "New File")
-        guard let text = FileTypeCatalog.builtIn.first(where: { $0.id == "txt" }) else { return baseName }
-        let suggestion = try? access.withAccess(to: folder) {
+        let fallback = FileNaming.fileName(base: baseName, ext: "txt", attempt: 1)
+        guard let text = FileTypeCatalog.builtIn.first(where: { $0.id == "txt" }) else { return fallback }
+        let suggestion = try? access.withAccess(to: folder) { () throws(FileCreatorError) in
             creator.suggestedName(type: text, baseName: baseName, in: folder)
         }
-        return suggestion ?? baseName
+        return suggestion ?? fallback
     }
 
     /// After "Cancel" the same question is not asked again for requests that already wait.

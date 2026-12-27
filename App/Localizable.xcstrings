@@ -17,6 +17,22 @@
         }
       }
     },
+    "Access to this folder is no longer allowed. Choose the menu entry again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Zugriff auf diesen Ordner ist nicht mehr erlaubt. Wähle den Menüeintrag noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access to this folder is no longer allowed. Choose the menu entry again."
+          }
+        }
+      }
+    },
     "Allow" : {
       "localizations" : {
         "de" : {
@@ -289,6 +305,22 @@
         }
       }
     },
+    "No text could be read from the clipboard. If you copied text, macOS may not have allowed reading it. You can change this in System Settings under Privacy & Security > Paste from Other Apps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der Zwischenablage konnte kein Text gelesen werden. Falls du Text kopiert hast, hat macOS das Lesen vielleicht nicht erlaubt. Ändern kannst du das in den Systemeinstellungen unter „Datenschutz & Sicherheit“ > „Aus anderen Apps einsetzen“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No text could be read from the clipboard. If you copied text, macOS may not have allowed reading it. You can change this in System Settings under Privacy & Security > Paste from Other Apps."
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -433,22 +465,6 @@
         }
       }
     },
-    "The file name contains a character that is not allowed." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Dateiname enthält ein nicht erlaubtes Zeichen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The file name contains a character that is not allowed."
-          }
-        }
-      }
-    },
     "The file name is empty." : {
       "localizations" : {
         "de" : {
@@ -461,6 +477,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file name is empty."
+          }
+        }
+      }
+    },
+    "The file name must not contain “/”, “:” or control characters such as line breaks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Dateiname darf weder „/“ noch „:“ noch Steuerzeichen wie Zeilenumbrüche enthalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file name must not contain “/”, “:” or control characters such as line breaks."
           }
         }
       }

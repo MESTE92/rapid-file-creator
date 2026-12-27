@@ -10,6 +10,7 @@ final class FileDialogModel: ObservableObject {
         /// "From Clipboard", before the clipboard has been read.
         case unread
         case noText
+        case unreadable
         case text(String, TextPreview)
     }
 
@@ -53,7 +54,7 @@ final class FileDialogModel: ObservableObject {
 
     var canCreate: Bool {
         switch content {
-        case .unread, .noText: false
+        case .unread, .noText, .unreadable: false
         case .template, .text: (try? NameInput(name: name).resolved(types: types)) != nil
         }
     }
