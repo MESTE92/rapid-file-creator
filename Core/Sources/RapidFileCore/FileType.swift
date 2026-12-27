@@ -35,6 +35,21 @@ public struct FileType: Codable, Identifiable, Equatable, Sendable {
         self.isBuiltIn = isBuiltIn
     }
 
+    /// Only `id` and `naming` are indispensable, so that settings saved by older versions
+    /// stay readable when properties are added.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let id = try values.decode(String.self, forKey: .id)
+        self.init(
+            id: id,
+            label: try values.decodeIfPresent(String.self, forKey: .label) ?? id,
+            naming: try values.decode(Naming.self, forKey: .naming),
+            template: try values.decodeIfPresent(String.self, forKey: .template) ?? "",
+            isExecutable: try values.decodeIfPresent(Bool.self, forKey: .isExecutable) ?? false,
+            isEnabled: try values.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true,
+            isBuiltIn: try values.decodeIfPresent(Bool.self, forKey: .isBuiltIn) ?? false)
+    }
+
     public var menuTitle: String {
         switch naming {
         case .ext(let ext): "\(label) (.\(ext))"
