@@ -59,6 +59,8 @@ final class SettingsTabs: NSTabViewController {
         window.styleMask = [.titled, .closable]
         window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
+        // A restored window would make a start by the user look like a wake-up.
+        window.isRestorable = false
         fit(window)
         return window
     }

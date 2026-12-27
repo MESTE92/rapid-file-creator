@@ -84,6 +84,8 @@ final class DialogPresenter: NSObject, NSWindowDelegate {
         window.level = .floating
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
+        // A restored window would make a start by the user look like a wake-up.
+        window.isRestorable = false
         // SwiftUI would size the window only later, too late for placing it.
         window.setContentSize(controller.view.fittingSize)
         model.close = { [weak window] in window?.close() }

@@ -2,8 +2,8 @@ import Cocoa
 import RapidFileCore
 import SwiftUI
 
-/// The onboarding and the settings window. Only while one of them is open does the app have
-/// a Dock icon and a menu bar.
+/// The onboarding and the settings window. Only they bring a Dock icon and a menu bar, which
+/// stay until the app has no window left.
 @MainActor
 final class SetupWindows: NSObject, NSWindowDelegate {
     private let model: SettingsModel
@@ -18,6 +18,10 @@ final class SetupWindows: NSObject, NSWindowDelegate {
         self.model = model
         self.access = access
         self.messages = messages
+        super.init()
+        // The Dock icon stays while any window is open: without it the others could be lost
+        // from sight. It never appears for them alone.
+        AppWindows.lastClosed = { [weak self] in self?.setRegular(false) }
     }
 
     /// What the user gets who starts the app: an open window again, or the onboarding until
@@ -46,6 +50,8 @@ final class SetupWindows: NSObject, NSWindowDelegate {
             window.delegate = self
             window.center()
             settings = (window, tabs)
+            // Only the pane of the types says that the settings cannot be read.
+            if model.settings == nil { tabs.select(.types) }
         }
         guard let settings else { return }
         if let pane { settings.tabs.select(pane) }
@@ -63,6 +69,8 @@ final class SetupWindows: NSObject, NSWindowDelegate {
         window.styleMask = [.titled, .closable]
         window.title = String(localized: "Set Up Rapid File Creator")
         window.isReleasedWhenClosed = false
+        // A restored window would make a start by the user look like a wake-up.
+        window.isRestorable = false
         window.setContentSize(controller.view.fittingSize)
         window.delegate = self
         window.center()
@@ -116,7 +124,8 @@ final class SetupWindows: NSObject, NSWindowDelegate {
         if onboarding == nil && settings == nil {
             timer?.invalidate()
             timer = nil
-            setRegular(false)
+            // With another window still open this waits for the last one.
+            if !AppWindows.hasOpenWindows { setRegular(false) }
         }
     }
 

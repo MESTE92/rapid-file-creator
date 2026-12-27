@@ -13,6 +13,12 @@ enum AppWindows {
     private static var open: [NSWindow] = []
     private static var keyMonitor: Any?
     private static var useObserver: NSObjectProtocol?
+    private static var sheetObserver: NSObjectProtocol?
+    private static var heldKeys = HeldKeys()
+    /// Called when the last open window has been closed and none followed it.
+    static var lastClosed: (() -> Void)?
+
+    static var hasOpenWindows: Bool { !open.isEmpty }
 
     /// Unhides the app and brings it to the front.
     static func comeForward() {
@@ -21,7 +27,7 @@ enum AppWindows {
     }
 
     static func opened(_ window: NSWindow) {
-        ignoreHeldKeysInPanels()
+        ignoreHeldKeys()
         noteUse()
         open.removeAll { $0 === window }
         open.append(window)
@@ -29,10 +35,12 @@ enum AppWindows {
 
     static func closed(_ window: NSWindow) {
         open.removeAll { $0 === window }
+        heldKeys.windowClosed()
         let openAtClose = open
         // Decided a moment later: the next window may open in the same turn.
         Task {
             if open.isEmpty {
+                lastClosed?()
                 NSApp.hide(nil)
             } else {
                 handOverKeyboard(from: window, openAtClose: openAtClose)
@@ -45,6 +53,11 @@ enum AppWindows {
         [36, 76, 53].contains(event.keyCode)
             || event.modifierFlags.contains(.command)
                 && ["w", "."].contains(event.charactersIgnoringModifiers)
+    }
+
+    /// The release of such a key; ⌘ may have been let go before the letter.
+    private static func isAnswerRelease(_ event: NSEvent) -> Bool {
+        [36, 76, 53].contains(event.keyCode) || ["w", "."].contains(event.charactersIgnoringModifiers)
     }
 
     /// AppKit does not always pass the keyboard on, for example not to a message.
@@ -77,11 +90,27 @@ enum AppWindows {
         }
     }
 
-    /// Messages and naming windows filter held keys themselves; a folder panel cannot.
-    private static func ignoreHeldKeysInPanels() {
+    /// Drops keys still held from a window that was closed, in every window and in sheets.
+    /// Messages and naming windows drop more of them; a folder panel cannot do that itself.
+    private static func ignoreHeldKeys() {
         guard keyMonitor == nil else { return }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            event.isARepeat && event.window is NSSavePanel && isAnswer(event) ? nil : event
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
+            drops(event) ? nil : event
         }
+        // Sheets are not tracked, but a key held on one must not reach the window below.
+        sheetObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didEndSheetNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { heldKeys.windowClosed() }
+        }
+    }
+
+    private static func drops(_ event: NSEvent) -> Bool {
+        if event.type == .keyUp {
+            return heldKeys.drops(.up, isAnswer: isAnswerRelease(event))
+        }
+        let isAnswer = isAnswer(event)
+        if heldKeys.drops(event.isARepeat ? .repeated : .down, isAnswer: isAnswer) { return true }
+        return event.isARepeat && event.window is NSSavePanel && isAnswer
     }
 }
