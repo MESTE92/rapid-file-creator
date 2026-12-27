@@ -60,12 +60,13 @@ final class RequestHandler {
 
     /// Makes sure the app may write in `folder`, asking the user if necessary.
     private func makeAccessible(_ folder: URL) async -> Bool {
-        if access.covers(folder) { return true }
-        // No point in asking for a folder that is gone.
-        if FileCreatorError.problem(with: folder, isCovered: false) == .folderMissing {
+        let isCovered = access.covers(folder)
+        // No point in asking for a folder that is gone, or in opening a window for it.
+        if FileCreatorError.problem(with: folder, isCovered: isCovered) == .folderMissing {
             report(FileCreatorError.folderMissing.text)
             return false
         }
+        if isCovered { return true }
         if await access.requestAccess(suggesting: folder) { return true }
         if access.wasCancelled {
             dropRequestsWithoutAccess()

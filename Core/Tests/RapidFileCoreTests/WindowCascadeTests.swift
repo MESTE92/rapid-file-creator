@@ -1,21 +1,52 @@
+import CoreGraphics
 import Foundation
 import RapidFileCore
 import Testing
 
+// Positions are top-left corners; y grows upwards, as on the Mac.
 private let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
 private let size = CGSize(width: 400, height: 200)
-private let start = CGPoint(x: 300, y: 400)
+private let start = CGPoint(x: 300, y: 600)
 
-private func origin(after previous: CGPoint?) -> CGPoint {
-    WindowCascade.origin(after: previous, start: start, size: size, visible: screen, step: 24)
+private func topLeft(
+    after previous: CGPoint?, start: CGPoint = start, size: CGSize = size, visible: CGRect = screen
+) -> CGPoint {
+    WindowCascade.topLeft(after: previous, start: start, size: size, visible: visible, step: 24)
 }
 
 @Test func firstWindowTakesTheStartAndTheNextOneFollowsThePrevious() {
-    #expect(origin(after: nil) == start)
-    #expect(origin(after: CGPoint(x: 100, y: 500)) == CGPoint(x: 124, y: 476))
+    #expect(topLeft(after: nil) == start)
+    #expect(topLeft(after: CGPoint(x: 100, y: 700)) == CGPoint(x: 124, y: 676))
 }
 
-@Test(arguments: [CGPoint(x: 590, y: 400), CGPoint(x: 100, y: 10)])
+@Test(arguments: [CGPoint(x: 590, y: 700), CGPoint(x: 100, y: 210)])
 func cascadeStartsAgainAtTheTopWhenTheScreenEnds(previous: CGPoint) {
-    #expect(origin(after: previous) == CGPoint(x: 24, y: 576))
+    #expect(topLeft(after: previous) == CGPoint(x: 24, y: 776))
+}
+
+@Test func windowIsMovedInsideTheScreen() {
+    // Too low, for example after it has grown.
+    #expect(topLeft(after: nil, start: CGPoint(x: 300, y: 150)) == CGPoint(x: 300, y: 200))
+    #expect(topLeft(after: nil, start: CGPoint(x: -50, y: 900)) == CGPoint(x: 0, y: 800))
+    #expect(topLeft(after: nil, start: CGPoint(x: 900, y: 600)) == CGPoint(x: 600, y: 600))
+}
+
+@Test func aWindowTooLargeForTheScreenKeepsItsTitleBarAndLeftEdge() {
+    #expect(topLeft(after: nil, size: CGSize(width: 1200, height: 900)) == CGPoint(x: 0, y: 800))
+}
+
+@Test func secondScreenHasItsOwnBounds() {
+    let second = CGRect(x: -1500, y: 200, width: 1500, height: 900)
+    #expect(topLeft(after: CGPoint(x: -1000, y: 900), visible: second) == CGPoint(x: -976, y: 876))
+    #expect(topLeft(after: CGPoint(x: -100, y: 900), visible: second) == CGPoint(x: -1476, y: 1076))
+}
+
+@Test func manyWindowsAllStayOnTheScreen() {
+    var previous: CGPoint?
+    for _ in 1...100 {
+        let next = topLeft(after: previous)
+        #expect(screen.contains(CGRect(x: next.x, y: next.y - size.height, width: size.width, height: size.height)))
+        #expect(next != previous)
+        previous = next
+    }
 }
