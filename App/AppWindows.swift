@@ -29,12 +29,13 @@ enum AppWindows {
 
     static func closed(_ window: NSWindow) {
         open.removeAll { $0 === window }
+        let openAtClose = open
         // Decided a moment later: the next window may open in the same turn.
         Task {
             if open.isEmpty {
                 NSApp.hide(nil)
             } else {
-                handOverKeyboard(from: window)
+                handOverKeyboard(from: window, openAtClose: openAtClose)
             }
         }
     }
@@ -47,15 +48,17 @@ enum AppWindows {
     }
 
     /// AppKit does not always pass the keyboard on, for example not to a message.
-    private static func handOverKeyboard(from closed: NSWindow) {
+    private static func handOverKeyboard(from closed: NSWindow, openAtClose: [NSWindow]) {
         let windows = open.map {
             KeyboardHandover.Window(
-                id: ObjectIdentifier($0), level: $0.level.rawValue, isVisible: $0.isVisible,
+                id: ObjectIdentifier($0), level: $0.level.rawValue,
+                isVisible: $0.isVisible && $0.isOnActiveSpace,
                 isMessage: $0.level == messageLevel)
         }
         let next = KeyboardHandover.next(
             isActive: NSApp.isActive, key: NSApp.keyWindow.map(ObjectIdentifier.init),
-            closed: ObjectIdentifier(closed), windows: windows)
+            closed: ObjectIdentifier(closed), openAtClose: Set(openAtClose.map(ObjectIdentifier.init)),
+            windows: windows)
         // Never activates the app: Finder may just be coming forward to show a new file.
         open.first { ObjectIdentifier($0) == next }?.makeKey()
     }

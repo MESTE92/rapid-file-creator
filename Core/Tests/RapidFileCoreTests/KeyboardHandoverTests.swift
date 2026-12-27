@@ -11,11 +11,15 @@ private func message(_ id: String) -> Window {
     Window(id: id, level: 9, isVisible: true, isMessage: true)
 }
 
-/// `windows` are given in the order of their last use, the latest one last.
+/// `windows` are given in the order of their last use, the latest one last. Without
+/// `openAtClose` all of them were already open when the other one was closed.
 private func next(
-    _ windows: [Window], closed: String = "closed", key: String? = nil, isActive: Bool = true
+    _ windows: [Window], closed: String = "closed", key: String? = nil, isActive: Bool = true,
+    openAtClose: Set<String>? = nil
 ) -> String? {
-    KeyboardHandover.next(isActive: isActive, key: key, closed: closed, windows: windows)
+    KeyboardHandover.next(
+        isActive: isActive, key: key, closed: closed,
+        openAtClose: openAtClose ?? Set(windows.map { $0.id }), windows: windows)
 }
 
 @Test func theHighestLevelWinsOverLaterUse() {
@@ -68,4 +72,11 @@ private func next(
 @Test func nothingIsLeftButTheClosedWindow() {
     #expect(next([]) == nil)
     #expect(next([window("closed")]) == nil)
+}
+
+@Test func aWindowOpenedSinceTheCloseKeepsTheKeyboard() {
+    let windows = [message("message"), window("name")]
+    #expect(next(windows, key: "name", openAtClose: ["message"]) == nil)
+    // Key since the close, but open before it: the message still takes over.
+    #expect(next(windows, key: "name", openAtClose: ["message", "name"]) == "message")
 }
