@@ -54,8 +54,8 @@ final class FolderAccess: ObservableObject {
         return roots.contains { FolderCoverage.covers(folder, root: $0) }
     }
 
-    /// Asks for access to `folder` or one above it. Returns false if nothing was created
-    /// should follow: the user cancelled, or chose a folder that does not include it.
+    /// Asks for access to `folder` or one above it. Returns false if no file should be
+    /// created: the user cancelled, or chose a folder that does not include it.
     func requestAccess(suggesting folder: URL) async -> Bool {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -72,10 +72,13 @@ final class FolderAccess: ObservableObject {
         openPanel = panel
         MessagePresenter.comeForward()
         let response = await withCheckedContinuation { continuation in
-            panel.begin { continuation.resume(returning: $0) }
+            panel.begin { response in
+                // Cleared before resuming: a wake-up must not bring an answered panel back.
+                self.openPanel = nil
+                continuation.resume(returning: response)
+            }
             raisePanel()
         }
-        openPanel = nil
         wasCancelled = response != .OK
         // Give the front back to Finder; a message would bring the app forward again.
         defer {
