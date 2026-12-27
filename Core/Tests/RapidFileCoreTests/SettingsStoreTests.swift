@@ -302,3 +302,40 @@ import Testing
         }
     }
 }
+
+@Suite struct HiddenFileHintTests {
+    @Test func hintIsDueForDotFilesUnlessSwitchedOff() {
+        var settings = AppSettings.standard
+        #expect(settings.hiddenFileHintIsDue(forFileNamed: ".env"))
+        #expect(!settings.hiddenFileHintIsDue(forFileNamed: "a.env"))
+        settings.showsHiddenFileHint = false
+        #expect(!settings.hiddenFileHintIsDue(forFileNamed: ".env"))
+    }
+
+    @Test func turningTheHintOffChangesOnlyThisValue() throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            var settings = AppSettings.standard
+            settings.types[0].label = "Mine"
+            settings.didFinishOnboarding = true
+            try store.save(settings)
+            try store.turnOffHiddenFileHint()
+            settings.showsHiddenFileHint = false
+            #expect(store.load() == settings)
+        }
+    }
+
+    @Test func turningTheHintOffSavesNothingIfLoadingFails() throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            try store.save(.standard)
+            let file = folder.appendingPathComponent("settings.json")
+            let before = try Data(contentsOf: file)
+            try withRights(0o000, on: file) {
+                #expect(throws: (any Error).self) { try store.turnOffHiddenFileHint() }
+            }
+            let after = try Data(contentsOf: file)
+            #expect(after == before)
+        }
+    }
+}

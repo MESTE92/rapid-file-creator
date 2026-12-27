@@ -70,3 +70,13 @@ func fileIsRevealedFromFreeSpaceExceptOnTheDesktopItself(path: String, freeSpace
         }
     }
 }
+
+@Test func menuEntriesMapToActions() {
+    let settings = AppSettings(types: types)
+    #expect(MenuRules.action(tag: 1, title: "B (.b)", in: settings) == .create(typeID: "b"))
+    #expect(MenuRules.action(tag: MenuRules.clipboardTag, title: "any", in: settings) == .clipboard)
+    #expect(MenuRules.action(tag: MenuRules.otherNameTag, title: "any", in: settings) == .otherName)
+    #expect(MenuRules.action(tag: 0, title: "gone", in: settings) == nil)
+    let nothingEnabled = AppSettings(types: [])
+    #expect(MenuRules.action(tag: MenuRules.clipboardTag, title: "", in: nothingEnabled) == .clipboard)
+}

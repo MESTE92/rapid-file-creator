@@ -51,12 +51,21 @@ final class FinderSync: FIFinderSync {
         }
 
         let types = MenuRules.types(in: settings())
-        guard !types.isEmpty else { return nil }
-
         let submenu = NSMenu(title: "")
         for (index, type) in types.enumerated() {
             let item = NSMenuItem(title: type.menuTitle, action: action, keyEquivalent: "")
             item.tag = index
+            submenu.addItem(item)
+        }
+        if !types.isEmpty {
+            submenu.addItem(.separator())
+        }
+        for (title, tag) in [
+            (String(localized: "From Clipboard"), MenuRules.clipboardTag),
+            (String(localized: "Other Name …"), MenuRules.otherNameTag),
+        ] {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.tag = tag
             submenu.addItem(item)
         }
         let root = NSMenuItem(title: String(localized: "New File"), action: nil, keyEquivalent: "")
@@ -102,7 +111,7 @@ final class FinderSync: FIFinderSync {
     }
 
     private func send(_ item: NSMenuItem, folder: URL, revealsFile: Bool) {
-        guard let type = MenuRules.chosenType(tag: item.tag, title: item.title, in: settings()) else {
+        guard let action = MenuRules.action(tag: item.tag, title: item.title, in: settings()) else {
             Self.logger.error("The chosen menu entry no longer exists")
             return
         }
@@ -111,8 +120,7 @@ final class FinderSync: FIFinderSync {
             Self.logger.error("No app group directory")
             return
         }
-        let request = CreateRequest(
-            action: .create(typeID: type.id), folder: folder, revealsFile: revealsFile)
+        let request = CreateRequest(action: action, folder: folder, revealsFile: revealsFile)
         do {
             try RequestQueue(directory: directory).enqueue(request)
         } catch {

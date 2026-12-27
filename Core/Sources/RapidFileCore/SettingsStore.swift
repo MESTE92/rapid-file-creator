@@ -70,6 +70,13 @@ public struct SettingsStore: Sendable {
         try data.write(to: brokenCopy, options: .atomic)
     }
 
+    /// Saves nothing if the settings cannot be loaded for editing.
+    public func turnOffHiddenFileHint() throws {
+        var settings = try loadForEditing()
+        settings.showsHiddenFileHint = false
+        try save(settings)
+    }
+
     public func save(_ settings: AppSettings) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try JSONEncoder().encode(settings).write(to: file, options: .atomic)

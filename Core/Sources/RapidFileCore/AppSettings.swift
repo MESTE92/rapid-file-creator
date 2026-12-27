@@ -13,6 +13,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.didFinishOnboarding = didFinishOnboarding
     }
 
+    /// Whether to explain, after creating this file, why Finder does not show it.
+    public func hiddenFileHintIsDue(forFileNamed name: String) -> Bool {
+        showsHiddenFileHint && name.hasPrefix(".")
+    }
+
     /// Missing keys and unreadable values get their standard value, and an unreadable type
     /// costs only itself. Only something that is not an object, or `types` that is not a
     /// list, makes the whole file unreadable.

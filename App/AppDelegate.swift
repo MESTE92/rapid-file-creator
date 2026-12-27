@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var handler: RequestHandler?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = MainMenu.make()
         // Before any wake-up can be delivered.
         access.restore()
         if let directory = AppGroup.directory {

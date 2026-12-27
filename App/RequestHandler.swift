@@ -13,12 +13,15 @@ final class RequestHandler {
     private let messages: MessagePresenter
     private let creator = FileCreator()
     private let backlog = SerialBacklog<CreateRequest>()
+    private let dialogs = DialogPresenter()
+    private let hints: Hints
 
     init(directory: URL, access: FolderAccess, messages: MessagePresenter) {
         queue = RequestQueue(directory: directory)
         store = SettingsStore(directory: directory)
         self.access = access
         self.messages = messages
+        hints = Hints(store: store, messages: messages)
     }
 
     /// Takes the waiting requests out of the queue at once, so that they do not expire
@@ -30,43 +33,92 @@ final class RequestHandler {
     }
 
     private func handle(_ request: CreateRequest) async {
-        // The other actions have no menu entry yet.
-        guard case .create(let typeID) = request.action, let folder = request.folder, folder.isFileURL
-        else { return }
+        guard let folder = request.folder, folder.isFileURL else { return }
 
-        guard let type = store.load().types.first(where: { $0.id == typeID }) else {
-            report(String(localized: "This file type no longer exists."))
-            return
-        }
-        if !access.covers(folder) {
-            // No point in asking for a folder that is gone.
-            var info = stat()
-            if lstat(folder.path, &info) != 0, errno == ENOENT {
-                report(message(for: .folderMissing))
+        switch request.action {
+        case .create(let typeID):
+            guard let type = store.load().types.first(where: { $0.id == typeID }) else {
+                report(String(localized: "This file type no longer exists."))
                 return
             }
-            guard await access.requestAccess(suggesting: folder) else {
-                if access.wasCancelled {
-                    dropRequestsWithoutAccess()
-                }
-                return
-            }
-        }
-
-        do {
-            let url = try access.withAccess(to: folder) {
+            guard await makeAccessible(folder) else { return }
+            let failure = create(in: folder, reveal: request.revealsFile) {
                 try creator.create(type: type, baseName: String(localized: "New File"), in: folder)
             }
-            if request.revealsFile && !url.lastPathComponent.hasPrefix(".") {
+            if let failure { report(failure) }
+        case .otherName:
+            guard await makeAccessible(folder) else { return }
+            openDialog(for: folder, request: request, name: "", content: .template)
+        case .clipboard:
+            guard await makeAccessible(folder) else { return }
+            openDialog(for: folder, request: request, name: suggestedTextName(in: folder), content: .unread)
+        case .manageTypes:
+            // No menu entry yet.
+            return
+        }
+    }
+
+    /// Makes sure the app may write in `folder`, asking the user if necessary.
+    private func makeAccessible(_ folder: URL) async -> Bool {
+        if access.covers(folder) { return true }
+        // No point in asking for a folder that is gone.
+        var info = stat()
+        if lstat(folder.path, &info) != 0, errno == ENOENT {
+            report(FileCreatorError.folderMissing.text)
+            return false
+        }
+        if await access.requestAccess(suggesting: folder) { return true }
+        if access.wasCancelled {
+            dropRequestsWithoutAccess()
+        }
+        return false
+    }
+
+    /// Creates a file by whatever way, then shows it. Returns why it could not be created.
+    private func create(in folder: URL, reveal: Bool, _ body: () throws -> URL) -> String? {
+        do {
+            let url = try access.withAccess(to: folder, body)
+            if reveal && !url.lastPathComponent.hasPrefix(".") {
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             }
+            hints.fileCreated(named: url.lastPathComponent)
+            return nil
         } catch let error as FileCreatorError {
             Self.logger.error("File not created: \(String(describing: error), privacy: .private)")
-            report(message(for: error))
+            return error.text
         } catch {
             Self.logger.error("File not created: \(error, privacy: .private)")
-            report(error.localizedDescription)
+            return error.localizedDescription
         }
+    }
+
+    private func openDialog(
+        for folder: URL, request: CreateRequest, name: String, content: FileDialogModel.Content
+    ) {
+        let model = FileDialogModel(
+            name: name, content: content,
+            folderName: FileManager.default.displayName(atPath: folder.path),
+            types: store.load().types
+        ) { [weak self] file in
+            guard let self else { return nil }
+            return create(in: folder, reveal: request.revealsFile) {
+                try creator.create(
+                    name: file.name, contents: file.contents, executable: file.isExecutable, in: folder)
+            }
+        }
+        let title =
+            request.action == .clipboard
+            ? String(localized: "From Clipboard") : String(localized: "Other Name")
+        dialogs.show(model, title: title)
+    }
+
+    private func suggestedTextName(in folder: URL) -> String {
+        let baseName = String(localized: "New File")
+        guard let text = FileTypeCatalog.builtIn.first(where: { $0.id == "txt" }) else { return baseName }
+        let suggestion = try? access.withAccess(to: folder) {
+            creator.suggestedName(type: text, baseName: baseName, in: folder)
+        }
+        return suggestion ?? baseName
     }
 
     /// After "Cancel" the same question is not asked again for requests that already wait.
@@ -79,28 +131,5 @@ final class RequestHandler {
 
     private func report(_ text: String) {
         messages.show(String(localized: "No file was created"), text)
-    }
-
-    private func message(for error: FileCreatorError) -> String {
-        switch error {
-        case .alreadyExists(let name):
-            String(localized: "“\(name)” already exists here. It was not changed.")
-        case .invalidName(.empty):
-            String(localized: "The file name is empty.")
-        case .invalidName(.invalidCharacter):
-            String(localized: "The file name contains a character that is not allowed.")
-        case .invalidName(.reserved):
-            String(localized: "This file name is reserved by the system.")
-        case .invalidName(.tooLong):
-            String(localized: "The name or path is too long.")
-        case .noPermission:
-            String(localized: "You are not allowed to create files in this folder.")
-        case .diskFull:
-            String(localized: "There is not enough free space.")
-        case .folderMissing:
-            String(localized: "The folder no longer exists.")
-        case .other(let code):
-            String(localized: "The file could not be created. (System error \(code))")
-        }
     }
 }

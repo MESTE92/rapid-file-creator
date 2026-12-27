@@ -17,6 +17,19 @@ public enum MenuRules {
         return types.first { $0.menuTitle == title }
     }
 
+    // Menu tags of the entries below the types, far above any index.
+    public static let clipboardTag = 1_000_000
+    public static let otherNameTag = 1_000_001
+
+    /// What a clicked menu entry asks for, or nil if its type no longer exists.
+    public static func action(tag: Int, title: String, in settings: AppSettings) -> CreateRequest.Action? {
+        switch tag {
+        case clipboardTag: .clipboard
+        case otherNameTag: .otherName
+        default: chosenType(tag: tag, title: title, in: settings).map { .create(typeID: $0.id) }
+        }
+    }
+
     /// Selecting the new file only stays in the same window when the menu was opened on free
     /// space, and not on the desktop itself. Elsewhere Finder would open another window.
     public static func revealsFile(onFreeSpace: Bool, folder: URL, desktop: URL) -> Bool {
