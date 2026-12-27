@@ -40,11 +40,11 @@ func chosenTypeIsFoundByTagAndTitle(tag: Int, title: String, id: String) {
     ("/Users/x/Documents", true, true),
     ("/Users/x", true, true),
     ("/Users/x/Desktop", true, false),
-    ("/Users/x/Desktop/project", true, false),
+    ("/Users/x/Desktop/project", true, true),
     ("/Users/x/Desktop-old", true, true),
     ("/Users/x/Documents", false, false),
 ])
-func fileIsRevealedOnlyFromFreeSpaceOutsideTheDesktop(path: String, freeSpace: Bool, reveals: Bool) {
+func fileIsRevealedFromFreeSpaceExceptOnTheDesktopItself(path: String, freeSpace: Bool, reveals: Bool) {
     let desktop = URL(fileURLWithPath: "/Users/x/Desktop", isDirectory: true)
     let folder = URL(fileURLWithPath: path, isDirectory: true)
     #expect(MenuRules.revealsFile(onFreeSpace: freeSpace, folder: folder, desktop: desktop) == reveals)

@@ -41,6 +41,7 @@ final class FinderSync: FIFinderSync {
         let action: Selector
         switch menuKind {
         case .contextualMenuForContainer:
+            guard FIFinderSyncController.default().targetedURL() != nil else { return nil }
             action = #selector(createOnFreeSpace(_:))
         case .contextualMenuForItems:
             guard selectedFolder() != nil else { return nil }
@@ -66,7 +67,8 @@ final class FinderSync: FIFinderSync {
     }
 
     private func settings() -> AppSettings {
-        AppGroup.directory.map { SettingsStore(directory: $0).load() } ?? .standard
+        // load() falls back to the standard types if the directory cannot be read.
+        AppGroup.location.map { SettingsStore(directory: $0).load() } ?? .standard
     }
 
     private func selectedFolder() -> URL? {
@@ -79,7 +81,10 @@ final class FinderSync: FIFinderSync {
     // MARK: - Actions
 
     @objc private func createOnFreeSpace(_ sender: NSMenuItem) {
-        guard let folder = FIFinderSyncController.default().targetedURL() else { return }
+        guard let folder = FIFinderSyncController.default().targetedURL() else {
+            Self.logger.error("No folder for the free space menu")
+            return
+        }
         let reveals = MenuRules.revealsFile(onFreeSpace: true, folder: folder, desktop: desktop())
         send(sender, folder: folder, revealsFile: reveals)
     }
@@ -101,7 +106,8 @@ final class FinderSync: FIFinderSync {
             Self.logger.error("The chosen menu entry no longer exists")
             return
         }
-        guard let directory = AppGroup.directory else {
+        // If it cannot be written, enqueueing fails and is logged below.
+        guard let directory = AppGroup.location else {
             Self.logger.error("No app group directory")
             return
         }

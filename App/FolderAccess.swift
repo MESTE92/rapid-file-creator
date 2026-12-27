@@ -13,6 +13,10 @@ final class FolderAccess: ObservableObject {
     private static let logger = Logger(subsystem: "de.mst-labs.rapidfilecreator", category: "access")
 
     private let messages: MessagePresenter
+    /// Whether the user cancelled the last request for access.
+    private(set) var wasCancelled = false
+    /// The panel that is waiting for an answer.
+    private var openPanel: NSOpenPanel?
     /// Bookmarked folders whose security scope is started.
     private var scoped: [URL] = []
     /// Chosen in the panel during this run, in case their bookmark cannot be used.
@@ -27,7 +31,7 @@ final class FolderAccess: ObservableObject {
         set { UserDefaults.standard.set(newValue, forKey: Self.bookmarkKey) }
     }
 
-    /// Starts access to every bookmarked folder that is reachable now. A folder that is not,
+    /// Starts access to every bookmarked folder that can be reached now. An unreachable one,
     /// for example on a removed drive, keeps its bookmark and is tried again later.
     func restore() {
         var started: [URL] = []
@@ -59,11 +63,20 @@ final class FolderAccess: ObservableObject {
         panel.allowsMultipleSelection = false
         panel.directoryURL = folder
         panel.message = String(
-            localized: "Allow Rapid File Creator to create files in “\(folder.lastPathComponent)” or a folder above it."
+            localized: "Allow Rapid File Creator to create files in “\(displayName(of: folder))” or a folder above it."
         )
         panel.prompt = String(localized: "Allow")
+        // Above the Finder windows: without Dock icon a covered panel could not be found again.
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        openPanel = panel
         MessagePresenter.comeForward()
-        let response = await panel.begin()
+        let response = await withCheckedContinuation { continuation in
+            panel.begin { continuation.resume(returning: $0) }
+            raisePanel()
+        }
+        openPanel = nil
+        wasCancelled = response != .OK
         // Give the front back to Finder; a message would bring the app forward again.
         defer {
             if !messages.isShowingMessage {
@@ -76,12 +89,26 @@ final class FolderAccess: ObservableObject {
                 String(localized: "No file was created"),
                 String(
                     localized:
-                        "The chosen folder does not include “\(folder.lastPathComponent)”. Choose this folder or one above it."
+                        "The chosen folder does not include “\(displayName(of: folder))”. Choose this folder or one above it."
                 ))
             return false
         }
         add(url)
         return true
+    }
+
+    /// Brings a waiting panel to the front again. Does nothing if there is none.
+    func raisePanel() {
+        guard let openPanel else { return }
+        MessagePresenter.comeForward()
+        openPanel.level = .floating
+        openPanel.makeKeyAndOrderFront(nil)
+        openPanel.orderFrontRegardless()
+    }
+
+    /// The name Finder shows, for example the German one of "Desktop".
+    private func displayName(of folder: URL) -> String {
+        FileManager.default.displayName(atPath: folder.path)
     }
 
     /// Runs `body` if the app may write in `folder`, and throws `noPermission` otherwise.

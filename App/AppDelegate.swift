@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Every link of our scheme only means: look into the queue. The link carries no data
     /// and is not read, so other apps and web pages cannot have anything created.
     func application(_ application: NSApplication, open urls: [URL]) {
+        // The user clicked again: a panel that waits for an answer may be out of sight.
+        access.raisePanel()
         processPending()
     }
 

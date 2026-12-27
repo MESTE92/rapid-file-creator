@@ -45,7 +45,12 @@ final class RequestHandler {
                 report(message(for: .folderMissing))
                 return
             }
-            guard await access.requestAccess(suggesting: folder) else { return }
+            guard await access.requestAccess(suggesting: folder) else {
+                if access.wasCancelled {
+                    dropRequestsWithoutAccess()
+                }
+                return
+            }
         }
 
         do {
@@ -61,6 +66,14 @@ final class RequestHandler {
         } catch {
             Self.logger.error("File not created: \(error, privacy: .private)")
             report(error.localizedDescription)
+        }
+    }
+
+    /// After "Cancel" the same question is not asked again for requests that already wait.
+    private func dropRequestsWithoutAccess() {
+        backlog.drop { request in
+            guard let folder = request.folder else { return false }
+            return !access.covers(folder)
         }
     }
 
@@ -87,7 +100,7 @@ final class RequestHandler {
         case .folderMissing:
             String(localized: "The folder no longer exists.")
         case .other(let code):
-            String(localized: "The system reported: \(String(cString: strerror(code)))")
+            String(localized: "The file could not be created. (System error \(code))")
         }
     }
 }

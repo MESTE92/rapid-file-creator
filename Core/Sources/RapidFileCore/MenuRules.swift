@@ -18,9 +18,11 @@ public enum MenuRules {
     }
 
     /// Selecting the new file only stays in the same window when the menu was opened on free
-    /// space outside the desktop folder. Elsewhere Finder would open another window.
+    /// space, and not on the desktop itself. Elsewhere Finder would open another window.
     public static func revealsFile(onFreeSpace: Bool, folder: URL, desktop: URL) -> Bool {
-        onFreeSpace && !FolderCoverage.covers(folder, root: desktop)
+        let isDesktop =
+            FolderCoverage.covers(folder, root: desktop) && FolderCoverage.covers(desktop, root: folder)
+        return onFreeSpace && !isDesktop
     }
 
     /// The folder to create in when exactly this item is selected, or nil if it is not a

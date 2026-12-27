@@ -42,3 +42,15 @@ private final class Gate {
     await backlog.process(adding: [4], with: handle)
     #expect(events.last == "end 4")
 }
+
+@MainActor
+@Test func waitingItemsCanBeDroppedDuringARun() async {
+    let backlog = SerialBacklog<Int>()
+    var handled: [Int] = []
+
+    await backlog.process(adding: [1, 2, 3, 4, 5]) { item in
+        handled.append(item)
+        if item == 1 { backlog.drop { $0 % 2 == 0 } }
+    }
+    #expect(handled == [1, 3, 5])
+}

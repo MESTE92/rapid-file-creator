@@ -6,6 +6,11 @@ public final class SerialBacklog<Item: Sendable> {
 
     public init() {}
 
+    /// Forgets the waiting items that match. The one being handled is not affected.
+    public func drop(where matches: (Item) -> Bool) {
+        waiting.removeAll(where: matches)
+    }
+
     /// Takes the items at once. Only one call at a time works through the backlog; a call
     /// that arrives meanwhile leaves its items to the running one and returns.
     public func process(adding items: [Item], with handle: @MainActor (Item) async -> Void) async {

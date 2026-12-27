@@ -24,6 +24,7 @@ final class MessagePresenter: NSObject {
         alerts.append(alert)
         alert.layout()
         alert.window.level = .floating
+        alert.window.hidesOnDeactivate = false
         alert.window.center()
         Self.comeForward()
         alert.window.makeKeyAndOrderFront(nil)

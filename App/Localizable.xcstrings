@@ -113,6 +113,22 @@
         }
       }
     },
+    "The file could not be created. (System error %d)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei konnte nicht angelegt werden. (Systemfehler %d)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be created. (System error %d)"
+          }
+        }
+      }
+    },
     "The file name contains a character that is not allowed." : {
       "localizations" : {
         "de" : {
@@ -189,22 +205,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The name or path is too long."
-          }
-        }
-      }
-    },
-    "The system reported: %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das System meldet: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The system reported: %@"
           }
         }
       }

@@ -1,3 +1,4 @@
+import Foundation
 import RapidFileCore
 import Testing
 
@@ -7,4 +8,23 @@ import Testing
     #expect(AppGroup.identifier(from: ".de.example.app") == nil)
     #expect(AppGroup.identifier(from: "") == nil)
     #expect(AppGroup.identifier(from: nil) == nil)
+}
+
+@Test func sharedDirectoryMustBeReadableAndWritable() throws {
+    try withTemporaryFolder { base in
+        #expect(AppGroup.usable(base) == base)
+        let left = try FileManager.default.contentsOfDirectory(atPath: base.path)
+        #expect(left.isEmpty)
+
+        #expect(AppGroup.usable(nil) == nil)
+        #expect(AppGroup.usable(base.appendingPathComponent("missing")) == nil)
+        let file = base.appendingPathComponent("file")
+        try Data().write(to: file)
+        #expect(AppGroup.usable(file) == nil)
+        for rights in [0o555, 0o333, 0o000] {
+            try withRights(rights, on: base) {
+                #expect(AppGroup.usable(base) == nil, "\(String(rights, radix: 8))")
+            }
+        }
+    }
 }
