@@ -50,3 +50,21 @@ func cascadeStartsAgainAtTheTopWhenTheScreenEnds(previous: CGPoint) {
         previous = next
     }
 }
+
+@Test(arguments: [100.0, 200, 300])
+func aWindowOverAnotherOneShowsBelowAndBesideIt(height: Double) {
+    let other = CGRect(x: 300, y: 300, width: 300, height: 200)
+    let point = WindowCascade.topLeft(
+        over: other, size: CGSize(width: 300, height: height), visible: screen, step: 24)
+    #expect(point.x == other.minX + 24)
+    #expect(point.y <= other.maxY - 24)
+    #expect(point.y - height <= other.minY - 24)
+    // Not lower than needed.
+    #expect(point.y == other.maxY - 24 || point.y - height == other.minY - 24)
+}
+
+@Test func aWindowOverOneAtTheEdgeStaysOnTheScreen() {
+    let other = CGRect(x: 690, y: 0, width: 300, height: 200)
+    let point = WindowCascade.topLeft(over: other, size: size, visible: screen, step: 24)
+    #expect(screen.contains(CGRect(x: point.x, y: point.y - size.height, width: size.width, height: size.height)))
+}

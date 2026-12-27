@@ -68,11 +68,8 @@ final class DialogPresenter: NSObject, NSWindowDelegate {
             guard let self, event.isARepeat, windows.contains(where: { $0 === event.window }) else {
                 return event
             }
-            // Return, Enter on the number pad, Esc; typing may still repeat.
-            let isAnswer = [36, 76, 53].contains(event.keyCode)
-            let isClose =
-                event.modifierFlags.contains(.command) && event.charactersIgnoringModifiers == "w"
-            return isAnswer || isClose ? nil : event
+            // Typing may still repeat.
+            return AppWindows.isAnswer(event) ? nil : event
         }
     }
 

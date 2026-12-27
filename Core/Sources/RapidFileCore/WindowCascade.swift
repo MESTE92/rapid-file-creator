@@ -22,4 +22,13 @@ public enum WindowCascade {
             x: max(visible.minX, min(point.x, visible.maxX - size.width)),
             y: min(visible.maxY, max(point.y, visible.minY + size.height)))
     }
+
+    /// Top-left corner of a window that opens while `other` is still there: shifted right,
+    /// with top and bottom edge both lower, so that the two do not read as one window.
+    public static func topLeft(
+        over other: CGRect, size: CGSize, visible: CGRect, step: CGFloat
+    ) -> CGPoint {
+        let previous = CGPoint(x: other.minX, y: min(other.maxY, other.minY + size.height))
+        return topLeft(after: previous, start: previous, size: size, visible: visible, step: step)
+    }
 }

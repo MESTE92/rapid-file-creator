@@ -1,9 +1,12 @@
 import Cocoa
+import RapidFileCore
 
 /// Shows short messages without a modal session, so that new requests are still taken from
 /// the queue while a message is on screen.
 @MainActor
 final class MessagePresenter: NSObject {
+    private static let cascade: CGFloat = 24
+
     private var alerts: [(alert: NSAlert, action: (() -> Void)?)] = []
 
     private var keyMonitor: Any?
@@ -27,14 +30,25 @@ final class MessagePresenter: NSObject {
             second.target = self
             second.action = #selector(dismiss(_:))
         }
+        let previous = alerts.last?.alert.window
         alerts.append((alert, action))
         alert.layout()
         alert.window.level = AppWindows.messageLevel
         alert.window.hidesOnDeactivate = false
-        alert.window.center()
+        place(alert.window, over: previous)
         AppWindows.opened(alert.window)
         AppWindows.comeForward()
         alert.window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Centered, or visibly apart from the message opened last.
+    private func place(_ window: NSWindow, over previous: NSWindow?) {
+        window.center()
+        guard let previous, let screen = previous.screen ?? window.screen ?? NSScreen.main else { return }
+        window.setFrameTopLeftPoint(
+            WindowCascade.topLeft(
+                over: previous.frame, size: window.frame.size, visible: screen.visibleFrame,
+                step: Self.cascade))
     }
 
     private func filter(_ event: NSEvent) -> NSEvent? {
