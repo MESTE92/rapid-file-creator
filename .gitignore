@@ -1,0 +1,34 @@
+# Zugangsdaten
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+
+# Privat: in documents/ ist nur documents/github/ öffentlich
+documents/*
+!documents/github/
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/*.graphify-bak
+
+# graphify: nur der Graph selbst wird geteilt
+graphify-out/*
+!graphify-out/graph.json
+
+# Editor und System
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+*.log
+
+# Xcode und Swift
+build/
+DerivedData/
+.build/
+xcuserdata/
+*.xcuserstate

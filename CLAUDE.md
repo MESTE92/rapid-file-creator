@@ -1,0 +1,47 @@
+# Rapid File Creator
+
+## Zweck
+
+macOS-App mit Finder-Erweiterung: Rechtsklick in einem Ordner oder auf dem Schreibtisch, Dateityp wählen, und die neue Datei ist da (txt, md, log, yaml, json, .env, csv und weitere). Sie macht nur das und wird bewusst kein Werkzeugkasten.
+
+## Technik
+
+- Swift und SwiftUI, ab macOS 14, für Apple-Chips und Intel
+- App: Einstellungen, erster Start, Ordnerfreigaben, legt die Dateien an
+- Finder-Erweiterung (Finder Sync): zeigt nur das Menü und schreibt selbst keine Dateien
+- Kern als eigenes Swift-Paket ohne Oberfläche, mit automatischen Tests
+- App-Kennung: `de.mst-labs.rapidfilecreator`
+
+## Oberfläche
+
+Native Mac-Oberfläche mit SwiftUI nach Apples Gestaltungsregeln (Skill `apple-design-guidelines`). Deutsch und Englisch.
+
+## Befehle
+
+<!-- Folgt mit dem Xcode-Projekt: Bauen, Starten, Testen -->
+
+## Ablage
+
+- `documents/github/` darf veröffentlicht werden.
+- `documents/privat/` und `CLAUDE.local.md` bleiben lokal: nicht committen und nicht in veröffentlichte Dateien übernehmen.
+- `.env` enthält echte Werte und wird nie gelesen oder committet. Neue Variablen ohne Wert in `.env.example` eintragen.
+
+## Konventionen
+
+- Nie eine vorhandene Datei überschreiben.
+- App und Erweiterung laufen in der Sandbox, damit dieselbe App für Homebrew und App Store taugt.
+- Nur die eigene Erweiterung darf Dateien anlegen lassen. Anfragen anderer Apps oder von Webseiten ignorieren.
+- Kein Netzwerkzugriff, keine Nutzungsdaten.
+- Im Finder-Menü steht „Neue Datei“, der Homebrew- und Repo-Name ist `rapid-file-creator`.
+- Lizenz: MIT.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
