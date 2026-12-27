@@ -1,11 +1,32 @@
 /// Which window gets the keyboard after one of the app's windows was closed.
 public enum KeyboardHandover {
-    /// The front-most window that is still open, or nil if the keyboard stays where it is:
-    /// the app is not active, or another window than the closed one already has it.
-    public static func next<ID: Hashable>(
-        isActive: Bool, key: ID?, closed: ID, frontToBack: [ID], open: Set<ID>
+    public struct Window<ID: Hashable> {
+        let id: ID
+        let level: Int
+        let isVisible: Bool
+        let isMessage: Bool
+
+        public init(id: ID, level: Int, isVisible: Bool, isMessage: Bool) {
+            self.id = id
+            self.level = level
+            self.isVisible = isVisible
+            self.isMessage = isMessage
+        }
+    }
+
+    /// `windows` are the open ones in the order of their last use, the latest one last.
+    /// Returns the highest visible one, among equals the one used last, or nil if the
+    /// keyboard stays where it is: the app is not active, or another window than the closed
+    /// one has it. A message still takes it from a window that is none, so that a key meant
+    /// for the message does not answer that window.
+    public static func next<ID>(
+        isActive: Bool, key: ID?, closed: ID, windows: [Window<ID>]
     ) -> ID? {
-        guard isActive, key == nil || key == closed else { return nil }
-        return frontToBack.first { $0 != closed && open.contains($0) }
+        // `max` takes the first of equals, so the latest comes first.
+        let candidates = windows.reversed().filter { $0.isVisible && $0.id != closed }
+        guard isActive, let next = candidates.max(by: { $0.level < $1.level }) else { return nil }
+        if key == nil || key == closed { return next.id }
+        let isKeyMessage = windows.contains { $0.id == key && $0.isMessage }
+        return next.isMessage && !isKeyMessage ? next.id : nil
     }
 }

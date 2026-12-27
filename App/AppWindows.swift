@@ -8,8 +8,11 @@ enum AppWindows {
     /// Messages lie above everything else, also above an open panel that appears later.
     static let messageLevel = NSWindow.Level(rawValue: NSWindow.Level.modalPanel.rawValue + 1)
 
-    private static var open: [ObjectIdentifier: NSWindow] = [:]
+    /// In the order of their last use, the latest one last. AppKit cannot be asked for it:
+    /// its window lists leave out the panels of messages.
+    private static var open: [NSWindow] = []
     private static var keyMonitor: Any?
+    private static var useObserver: NSObjectProtocol?
 
     /// Unhides the app and brings it to the front.
     static func comeForward() {
@@ -19,11 +22,13 @@ enum AppWindows {
 
     static func opened(_ window: NSWindow) {
         ignoreHeldKeysInPanels()
-        open[ObjectIdentifier(window)] = window
+        noteUse()
+        open.removeAll { $0 === window }
+        open.append(window)
     }
 
     static func closed(_ window: NSWindow) {
-        open[ObjectIdentifier(window)] = nil
+        open.removeAll { $0 === window }
         // Decided a moment later: the next window may open in the same turn.
         Task {
             if open.isEmpty {
@@ -34,23 +39,39 @@ enum AppWindows {
         }
     }
 
-    /// Return, Enter on the number pad, Esc or ⌘W: the keys that answer or close a window.
+    /// Return, Enter on the number pad, Esc, ⌘. or ⌘W: the keys that answer or close a window.
     static func isAnswer(_ event: NSEvent) -> Bool {
         [36, 76, 53].contains(event.keyCode)
-            || event.modifierFlags.contains(.command) && event.charactersIgnoringModifiers == "w"
+            || event.modifierFlags.contains(.command)
+                && ["w", "."].contains(event.charactersIgnoringModifiers)
     }
 
     /// AppKit does not always pass the keyboard on, for example not to a message.
     private static func handOverKeyboard(from closed: NSWindow) {
-        // Only this app's windows on the current space, front to back. Panels are included.
-        let ordered = (NSWindow.windowNumbers(options: []) ?? [])
-            .compactMap { NSApp.window(withWindowNumber: $0.intValue) }
+        let windows = open.map {
+            KeyboardHandover.Window(
+                id: ObjectIdentifier($0), level: $0.level.rawValue, isVisible: $0.isVisible,
+                isMessage: $0.level == messageLevel)
+        }
         let next = KeyboardHandover.next(
             isActive: NSApp.isActive, key: NSApp.keyWindow.map(ObjectIdentifier.init),
-            closed: ObjectIdentifier(closed), frontToBack: ordered.map(ObjectIdentifier.init),
-            open: Set(open.keys))
+            closed: ObjectIdentifier(closed), windows: windows)
         // Never activates the app: Finder may just be coming forward to show a new file.
-        next.flatMap { open[$0] }?.makeKey()
+        open.first { ObjectIdentifier($0) == next }?.makeKey()
+    }
+
+    /// A window that gets the keyboard moves to the end of the list.
+    private static func noteUse() {
+        guard useObserver == nil else { return }
+        useObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
+        ) { notification in
+            let used = (notification.object as? NSWindow).map(ObjectIdentifier.init)
+            MainActor.assumeIsolated {
+                guard let index = open.firstIndex(where: { ObjectIdentifier($0) == used }) else { return }
+                open.append(open.remove(at: index))
+            }
+        }
     }
 
     /// Messages and naming windows filter held keys themselves; a folder panel cannot.
