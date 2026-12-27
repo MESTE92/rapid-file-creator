@@ -303,6 +303,65 @@ import Testing
         }
     }
 
+    @Test func failedWriteClosesTheDescriptorOnce() throws {
+        try withFolder { folder in
+            var failing = FileCreator()
+            let closes = Counter()
+            failing.writeBytes = { _, _, _ in
+                errno = EIO
+                return -1
+            }
+            failing.closeFile = { descriptor in
+                _ = closes.next()
+                return Darwin.close(descriptor)
+            }
+            #expect(throws: FileCreatorError.other(EIO)) {
+                try failing.create(name: "a.txt", contents: Data("x".utf8), executable: false, in: folder)
+            }
+            #expect(closes.next() == 2)  // exactly one close before this call
+        }
+    }
+
+    @Test func oneWriteCallAsksForAtMostOneGibibyte() throws {
+        try withFolder { folder in
+            var recording = FileCreator()
+            let largest = 1 << 30
+            let oversized = Counter()
+            let calls = Counter()
+            // Nothing is read or written: the zeroed pages are never touched.
+            recording.writeBytes = { _, _, count in
+                _ = calls.next()
+                if count > largest { _ = oversized.next() }
+                return count
+            }
+            _ = try recording.create(
+                name: "a.bin", contents: Data(count: largest + 1), executable: false, in: folder)
+            #expect(calls.next() == 3)  // two calls before this one
+            #expect(oversized.next() == 1)  // none before this one
+        }
+    }
+
+    // MARK: - Base names
+
+    @Test(arguments: ["", "   ", " \n\t "])
+    func blankBaseNameCreatesNothing(blank: String) throws {
+        try withFolder { folder in
+            let txt = try type("txt")
+            #expect(throws: FileCreatorError.invalidName(.empty)) {
+                try creator.create(type: txt, baseName: blank, in: folder)
+            }
+            let left = try names(in: folder)
+            #expect(left.isEmpty)
+        }
+    }
+
+    @Test func fixedNamesIgnoreTheBaseName() throws {
+        try withFolder { folder in
+            let url = try creator.create(type: try type(".env"), baseName: "", in: folder)
+            #expect(url.lastPathComponent == ".env")
+        }
+    }
+
     // MARK: - Concurrency
 
     @Test func parallelCreation() async throws {
