@@ -8,7 +8,8 @@ final class RequestHandler {
     private static let logger = Logger(subsystem: "de.mst-labs.rapidfilecreator", category: "requests")
 
     private let queue: RequestQueue
-    private let store: SettingsStore
+    private let model: SettingsModel
+    private let showTypes: () -> Void
     private let access: FolderAccess
     private let messages: MessagePresenter
     private let creator = FileCreator()
@@ -16,18 +17,28 @@ final class RequestHandler {
     private let dialogs = DialogPresenter()
     private let hints: Hints
 
-    init(directory: URL, access: FolderAccess, messages: MessagePresenter) {
+    init(
+        directory: URL, model: SettingsModel, access: FolderAccess, messages: MessagePresenter,
+        showTypes: @escaping () -> Void
+    ) {
         queue = RequestQueue(directory: directory)
-        store = SettingsStore(directory: directory)
+        self.model = model
         self.access = access
         self.messages = messages
-        hints = Hints(store: store, messages: messages)
+        self.showTypes = showTypes
+        hints = Hints(model: model, messages: messages)
     }
 
     /// Takes the waiting requests out of the queue at once, so that they do not expire
     /// behind an open panel, and handles them one after another.
     func processPending() async {
-        await backlog.process(adding: queue.drain(now: Date())) { request in
+        var requests = queue.drain(now: Date())
+        // Needs no folder, and does not wait behind a panel.
+        if requests.contains(where: { $0.action == .manageTypes }) {
+            requests.removeAll { $0.action == .manageTypes }
+            showTypes()
+        }
+        await backlog.process(adding: requests) { request in
             await self.handle(request)
         }
     }
@@ -37,7 +48,7 @@ final class RequestHandler {
 
         switch request.action {
         case .create(let typeID):
-            guard let type = store.load().types.first(where: { $0.id == typeID }) else {
+            guard let type = model.current.types.first(where: { $0.id == typeID }) else {
                 report(String(localized: "This file type no longer exists."))
                 return
             }
@@ -53,7 +64,7 @@ final class RequestHandler {
             guard await makeAccessible(folder) else { return }
             openDialog(for: folder, request: request, name: suggestedTextName(in: folder), content: .unread)
         case .manageTypes:
-            // No menu entry yet.
+            // Handled when it was taken from the queue.
             return
         }
     }
@@ -98,7 +109,7 @@ final class RequestHandler {
         let model = FileDialogModel(
             name: name, content: content,
             folderName: FileManager.default.displayName(atPath: folder.path),
-            types: store.load().types
+            types: model.current.types
         ) { [weak self] file in
             guard let self else { return nil }
             return create(in: folder, reveal: request.revealsFile) { () throws(FileCreatorError) in

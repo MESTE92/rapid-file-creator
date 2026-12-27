@@ -5,9 +5,11 @@ import os
 /// The folders the user has allowed the app to write in, kept as security-scoped bookmarks
 /// in the app's own preferences.
 @MainActor
-final class FolderAccess: ObservableObject {
+final class FolderAccess: NSObject, ObservableObject {
     /// The folders that can be used right now.
     @Published private(set) var roots: [URL] = []
+    /// Every granted folder, also those that cannot be reached right now.
+    @Published private(set) var folders: [GrantedFolder] = []
 
     private static let bookmarkKey = "folderBookmarks"
     private static let logger = Logger(subsystem: "de.mst-labs.rapidfilecreator", category: "access")
@@ -17,13 +19,40 @@ final class FolderAccess: ObservableObject {
     private(set) var wasCancelled = false
     /// The panel that is waiting for an answer.
     private var openPanel: NSOpenPanel?
+    /// Requests that wait until a panel opened from a window is answered.
+    private var panelWaiters: [CheckedContinuation<Void, Never>] = []
     /// Bookmarked folders whose security scope is started.
     private var scoped: [URL] = []
     /// Chosen in the panel during this run, in case their bookmark cannot be used.
     private var chosen: [URL] = []
 
+    /// The home folder of the user; inside the sandbox the usual APIs name the container.
+    static let home = URL(
+        fileURLWithPath: getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory(),
+        isDirectory: true)
+
     init(messages: MessagePresenter) {
         self.messages = messages
+        super.init()
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(
+            self, selector: #selector(volumeMounted(_:)), name: NSWorkspace.didMountNotification,
+            object: nil)
+        center.addObserver(
+            self, selector: #selector(volumeUnmounted(_:)), name: NSWorkspace.didUnmountNotification,
+            object: nil)
+    }
+
+    @objc private func volumeMounted(_ notification: Notification) {
+        restore()
+    }
+
+    /// Access from the panel ends with the drive, so a folder without bookmark is forgotten.
+    @objc private func volumeUnmounted(_ notification: Notification) {
+        if let volume = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL {
+            chosen.removeAll { entry(for: $0).isOnVolume(volume) }
+        }
+        restore()
     }
 
     private var bookmarks: [Data] {
@@ -35,18 +64,50 @@ final class FolderAccess: ObservableObject {
     /// for example on a removed drive, keeps its bookmark and is tried again later.
     func restore() {
         var started: [URL] = []
+        var entries: [GrantedFolder] = []
         bookmarks = bookmarks.map { data in
             guard let (url, isStale) = resolve(data), url.startAccessingSecurityScopedResource() else {
+                entries.append(unreachableEntry(for: data))
                 return data
             }
             started.append(url)
+            entries.append(entry(for: url))
             guard isStale else { return data }
             return (try? url.bookmarkData(options: .withSecurityScope)) ?? data
         }
         // Stopped only now, so that a folder in use never loses access in between.
         scoped.forEach { $0.stopAccessingSecurityScopedResource() }
         scoped = started
-        roots = started + chosen
+        chosen.removeAll { FileCreatorError.problem(with: $0, isCovered: true) == .folderMissing }
+        // Only real changes are published.
+        let usable = started + chosen
+        if roots != usable { roots = usable }
+        let list = GrantedFolder.unique(entries + chosen.map { entry(for: $0) })
+        if folders != list { folders = list }
+    }
+
+    private func entry(for url: URL) -> GrantedFolder {
+        GrantedFolder(id: url.path, path: url.path, name: displayName(of: url), isReachable: true)
+    }
+
+    /// What the bookmark itself remembers; nothing is resolved or mounted.
+    private func unreachableEntry(for data: Data) -> GrantedFolder {
+        let values = URL.resourceValues(
+            forKeys: [.pathKey, .localizedNameKey, .nameKey], fromBookmarkData: data)
+        let path = values?.path
+        let name =
+            values?.localizedName ?? values?.name ?? path.map { URL(fileURLWithPath: $0).lastPathComponent }
+        return GrantedFolder(
+            id: path ?? data.base64EncodedString(), path: path,
+            name: name ?? String(localized: "Unknown Folder"), isReachable: false)
+    }
+
+    /// The bookmarks that do not stand for `folder`.
+    private func bookmarks(without folder: GrantedFolder) -> [Data] {
+        bookmarks.filter { data in
+            let other = resolve(data).map { entry(for: $0.url) } ?? unreachableEntry(for: data)
+            return other.id != folder.id && !folder.isSameFolder(as: other.path)
+        }
     }
 
     func covers(_ folder: URL) -> Bool {
@@ -57,31 +118,18 @@ final class FolderAccess: ObservableObject {
     /// Asks for access to `folder` or one above it. Returns false if no file should be
     /// created: the user cancelled, or chose a folder that does not include it.
     func requestAccess(suggesting folder: URL) async -> Bool {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = folder
+        // Never two panels: the one from a window is answered first, and may be enough.
+        while openPanel != nil {
+            raisePanel()
+            await withCheckedContinuation { panelWaiters.append($0) }
+        }
+        if covers(folder) { return true }
+        let panel = makePanel(suggesting: folder)
         panel.message = String(
             localized: "Allow Rapid File Creator to create files in “\(displayName(of: folder))” or a folder above it."
         )
-        panel.prompt = String(localized: "Allow")
-        // Above the Finder windows: without Dock icon a covered panel could not be found again.
-        panel.level = .floating
-        panel.hidesOnDeactivate = false
-        openPanel = panel
-        AppWindows.opened(panel)
-        AppWindows.comeForward()
-        let response = await withCheckedContinuation { continuation in
-            panel.begin { response in
-                // Cleared before resuming: a wake-up must not bring an answered panel back.
-                self.openPanel = nil
-                continuation.resume(returning: response)
-            }
-            raisePanel()
-        }
+        let response = await run(panel)
         wasCancelled = response != .OK
-        AppWindows.closed(panel)
         guard response == .OK, let url = panel.url else { return false }
         guard FolderCoverage.covers(folder, root: url) else {
             messages.show(
@@ -94,6 +142,50 @@ final class FolderAccess: ObservableObject {
         }
         add(url)
         return true
+    }
+
+    /// Grants any folder, from the onboarding or the settings window.
+    func chooseFolder() async {
+        guard openPanel == nil else {
+            raisePanel()
+            return
+        }
+        let panel = makePanel(suggesting: Self.home)
+        panel.message = String(localized: "Choose a folder in which Rapid File Creator may create files.")
+        guard await run(panel) == .OK, let url = panel.url else { return }
+        add(url)
+    }
+
+    private func makePanel(suggesting folder: URL) -> NSOpenPanel {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = folder
+        panel.prompt = String(localized: "Allow")
+        // Above the Finder windows: without Dock icon a covered panel could not be found again.
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        return panel
+    }
+
+    private func run(_ panel: NSOpenPanel) async -> NSApplication.ModalResponse {
+        openPanel = panel
+        AppWindows.opened(panel)
+        AppWindows.comeForward()
+        let response = await withCheckedContinuation { continuation in
+            panel.begin { response in
+                // Cleared before resuming: a wake-up must not bring an answered panel back.
+                self.openPanel = nil
+                continuation.resume(returning: response)
+            }
+            raisePanel()
+        }
+        AppWindows.closed(panel)
+        // They run only after the caller has stored the folder.
+        panelWaiters.forEach { $0.resume() }
+        panelWaiters = []
+        return response
     }
 
     /// Brings a waiting panel to the front again. Does nothing if there is none.
@@ -120,23 +212,24 @@ final class FolderAccess: ObservableObject {
         return try body()
     }
 
-    func remove(_ root: URL) {
-        bookmarks = bookmarks.filter { resolve($0)?.url.path != root.path }
-        chosen.removeAll { $0.path == root.path }
+    /// Takes back the grant. No file is touched.
+    func remove(_ folder: GrantedFolder) {
+        bookmarks = bookmarks(without: folder)
+        chosen.removeAll { folder.isSameFolder(as: $0.path) }
         restore()
     }
 
     private func add(_ url: URL) {
         do {
             let data = try url.bookmarkData(options: .withSecurityScope)
-            bookmarks = bookmarks.filter { resolve($0)?.url.path != url.path } + [data]
+            bookmarks = bookmarks(without: entry(for: url)) + [data]
         } catch {
             Self.logger.error("Folder access not saved: \(error, privacy: .private)")
         }
         restore()
         if !roots.contains(where: { FolderCoverage.covers(url, root: $0) }) {
             chosen.append(url)
-            roots.append(url)
+            restore()
         }
     }
 

@@ -17,6 +17,22 @@
         }
       }
     },
+    "Manage File Types …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateitypen verwalten …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage File Types …"
+          }
+        }
+      }
+    },
     "New File" : {
       "localizations" : {
         "de" : {

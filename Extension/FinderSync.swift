@@ -68,6 +68,11 @@ final class FinderSync: FIFinderSync {
             item.tag = tag
             submenu.addItem(item)
         }
+        submenu.addItem(.separator())
+        submenu.addItem(
+            NSMenuItem(
+                title: String(localized: "Manage File Types …"), action: #selector(manageTypes(_:)),
+                keyEquivalent: ""))
         let root = NSMenuItem(title: String(localized: "New File"), action: nil, keyEquivalent: "")
         root.submenu = submenu
         let menu = NSMenu(title: "")
@@ -103,6 +108,11 @@ final class FinderSync: FIFinderSync {
         send(sender, folder: folder, revealsFile: false)
     }
 
+    /// Only asks the app for its window; no folder is involved.
+    @objc private func manageTypes(_ sender: NSMenuItem) {
+        send(CreateRequest(action: .manageTypes, folder: nil, revealsFile: false))
+    }
+
     /// The home folder of the user; inside the sandbox the usual APIs name the container.
     private func desktop() -> URL {
         let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
@@ -115,12 +125,15 @@ final class FinderSync: FIFinderSync {
             Self.logger.error("The chosen menu entry no longer exists")
             return
         }
+        send(CreateRequest(action: action, folder: folder, revealsFile: revealsFile))
+    }
+
+    private func send(_ request: CreateRequest) {
         // If it cannot be written, enqueueing fails and is logged below.
         guard let directory = AppGroup.location else {
             Self.logger.error("No app group directory")
             return
         }
-        let request = CreateRequest(action: action, folder: folder, revealsFile: revealsFile)
         do {
             try RequestQueue(directory: directory).enqueue(request)
         } catch {

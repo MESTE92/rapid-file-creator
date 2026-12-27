@@ -1,35 +1,75 @@
 import Cocoa
 import RapidFileCore
 
-/// The app runs without Dock icon and window and works when the extension wakes it.
+/// The app runs without Dock icon and window and works when the extension wakes it. Only
+/// when the user starts it does it show the onboarding or the settings.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let messages = MessagePresenter()
     private lazy var access = FolderAccess(messages: messages)
     private var handler: RequestHandler?
+    private var windows: SetupWindows?
+    /// Set if a link reached the app, which then was not started by the user.
+    private var openedLink = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        NSApp.mainMenu = MainMenu.make()
+        NSApp.mainMenu = MainMenu.make(forDockApp: false)
         // Before any wake-up can be delivered.
         access.restore()
         if let directory = AppGroup.directory {
-            handler = RequestHandler(directory: directory, access: access, messages: messages)
+            let model = SettingsModel(store: SettingsStore(directory: directory))
+            let windows = SetupWindows(model: model, access: access, messages: messages)
+            self.windows = windows
+            handler = RequestHandler(
+                directory: directory, model: model, access: access, messages: messages
+            ) {
+                windows.showSettings(.types)
+            }
         }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard handler != nil else {
-            messages.show(
-                String(localized: "Rapid File Creator cannot work"),
-                String(localized: "The folder shared with the Finder extension is not available."))
+            reportUnusable()
             return
         }
+        // False if the app was started to open something, such as our wake-up link.
+        let isDefaultLaunch =
+            notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? false
+        if isDefaultLaunch && !openedLink {
+            windows?.showForUserStart()
+        }
         processPending()
+    }
+
+    /// The user opened the app while it was already running in the background.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if let windows {
+            windows.showForUserStart()
+        } else {
+            reportUnusable()
+        }
+        return false
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        windows?.refresh()
+    }
+
+    @objc func showSettings(_ sender: Any?) {
+        windows?.showSettings()
+    }
+
+    private func reportUnusable() {
+        messages.show(
+            String(localized: "Rapid File Creator cannot work"),
+            String(localized: "The folder shared with the Finder extension is not available."))
     }
 
     /// Every link of our scheme only means: look into the queue. The link carries no data
     /// and is not read, so other apps and web pages cannot have anything created.
     func application(_ application: NSApplication, open urls: [URL]) {
+        openedLink = true
         // The user clicked again: a panel that waits for an answer may be out of sight.
         access.raisePanel()
         processPending()
