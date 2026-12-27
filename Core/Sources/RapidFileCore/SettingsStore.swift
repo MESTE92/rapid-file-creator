@@ -10,22 +10,55 @@ public struct SettingsStore: Sendable {
         self.directory = directory
     }
 
-    /// Never throws and needs no write access. Without a readable file the standard settings
-    /// apply. Built-in types the file does not know yet are appended, switched off.
+    /// For the extension: never throws and needs no write access. Without a readable file the
+    /// standard settings apply. Built-in types the file does not know yet are appended,
+    /// switched off.
     public func load() -> AppSettings {
-        guard let data = try? Data(contentsOf: file) else { return .standard }
-        guard var settings = try? JSONDecoder().decode(AppSettings.self, from: data) else {
-            // Keep a copy for the user. The file itself is not moved, because the app may
-            // just have saved a new one. Without write access there is no copy.
-            try? data.write(to: brokenCopy, options: .atomic)
+        (try? load(requiringBackup: false)) ?? .standard
+    }
+
+    /// For the app, which saves afterwards: like `load()`, but only a missing file counts as
+    /// no settings. Throws if the file cannot be read, or if it is damaged and no copy of it
+    /// could be kept. The app must not save after this threw, or the user's settings are lost.
+    public func loadForEditing() throws -> AppSettings {
+        try load(requiringBackup: true)
+    }
+
+    private func load(requiringBackup: Bool) throws -> AppSettings {
+        let data: Data
+        do {
+            data = try Data(contentsOf: file)
+        } catch CocoaError.fileReadNoSuchFile {
             return .standard
         }
+
+        let damage = DecodingDamage()
+        let decoder = JSONDecoder()
+        decoder.userInfo[DecodingDamage.key] = damage
+        let decoded = try? decoder.decode(AppSettings.self, from: data)
+        if decoded == nil || damage.found {
+            do {
+                try keepCopy(of: data)
+            } catch {
+                if requiringBackup { throw error }
+            }
+        }
+
+        guard var settings = decoded else { return .standard }
         let known = Set(settings.types.map(\.id))
         for var type in FileTypeCatalog.builtIn where !known.contains(type.id) {
             type.isEnabled = false
             settings.types.append(type)
         }
         return settings
+    }
+
+    /// Copies a damaged file for the user. The file itself is not moved, because the app may
+    /// just have saved a new one. Nothing is written for empty data, which would only replace
+    /// a useful older copy, or if the copy is already there.
+    private func keepCopy(of data: Data) throws {
+        guard !data.isEmpty, (try? Data(contentsOf: brokenCopy)) != data else { return }
+        try data.write(to: brokenCopy, options: .atomic)
     }
 
     public func save(_ settings: AppSettings) throws {

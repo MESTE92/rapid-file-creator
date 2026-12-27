@@ -35,19 +35,23 @@ public struct FileType: Codable, Identifiable, Equatable, Sendable {
         self.isBuiltIn = isBuiltIn
     }
 
-    /// Only `id` and `naming` are indispensable, so that settings saved by older versions
-    /// stay readable when properties are added.
+    /// Only `id` and `naming` are indispensable. Any other value that is missing or unreadable
+    /// comes from the built-in type with the same `id`, or else is the usual default.
     public init(from decoder: any Decoder) throws {
+        let damage = decoder.userInfo[DecodingDamage.key] as? DecodingDamage
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let id = try values.decode(String.self, forKey: .id)
+        let naming = try values.decode(Naming.self, forKey: .naming)
+        let fallback =
+            FileTypeCatalog.builtIn.first { $0.id == id } ?? FileType(id: id, label: id, naming: naming)
         self.init(
             id: id,
-            label: try values.decodeIfPresent(String.self, forKey: .label) ?? id,
-            naming: try values.decode(Naming.self, forKey: .naming),
-            template: try values.decodeIfPresent(String.self, forKey: .template) ?? "",
-            isExecutable: try values.decodeIfPresent(Bool.self, forKey: .isExecutable) ?? false,
-            isEnabled: try values.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true,
-            isBuiltIn: try values.decodeIfPresent(Bool.self, forKey: .isBuiltIn) ?? false)
+            label: values.decode(.label, or: fallback.label, noting: damage),
+            naming: naming,
+            template: values.decode(.template, or: fallback.template, noting: damage),
+            isExecutable: values.decode(.isExecutable, or: fallback.isExecutable, noting: damage),
+            isEnabled: values.decode(.isEnabled, or: fallback.isEnabled, noting: damage),
+            isBuiltIn: values.decode(.isBuiltIn, or: fallback.isBuiltIn, noting: damage))
     }
 
     public var menuTitle: String {

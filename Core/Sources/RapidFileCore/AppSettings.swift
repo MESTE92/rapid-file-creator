@@ -13,14 +13,39 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.didFinishOnboarding = didFinishOnboarding
     }
 
-    /// Missing keys get their standard value, so that files of older versions stay readable.
+    /// Missing keys and unreadable values get their standard value, and an unreadable type
+    /// costs only itself. Only something that is not an object, or `types` that is not a
+    /// list, makes the whole file unreadable.
     public init(from decoder: any Decoder) throws {
+        let damage = decoder.userInfo[DecodingDamage.key] as? DecodingDamage
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let standard = AppSettings.standard
-        types = try values.decodeIfPresent([FileType].self, forKey: .types) ?? standard.types
-        showsHiddenFileHint =
-            try values.decodeIfPresent(Bool.self, forKey: .showsHiddenFileHint) ?? standard.showsHiddenFileHint
-        didFinishOnboarding =
-            try values.decodeIfPresent(Bool.self, forKey: .didFinishOnboarding) ?? standard.didFinishOnboarding
+        if values.contains(.types) {
+            types = try values.decode([Entry].self, forKey: .types).compactMap(\.type)
+        } else {
+            types = standard.types
+        }
+        showsHiddenFileHint = values.decode(
+            .showsHiddenFileHint, or: standard.showsHiddenFileHint, noting: damage)
+        didFinishOnboarding = values.decode(
+            .didFinishOnboarding, or: standard.didFinishOnboarding, noting: damage)
+    }
+
+    /// One element of `types`. Decoding it never fails, so the other elements survive.
+    private struct Entry: Decodable {
+        private enum Key: CodingKey { case id }
+
+        let type: FileType?
+
+        init(from decoder: any Decoder) {
+            do {
+                type = try FileType(from: decoder)
+            } catch {
+                (decoder.userInfo[DecodingDamage.key] as? DecodingDamage)?.found = true
+                // A damaged built-in type is restored from the catalog, in the same place.
+                let id = try? decoder.container(keyedBy: Key.self).decode(String.self, forKey: .id)
+                type = FileTypeCatalog.builtIn.first { $0.id == id }
+            }
+        }
     }
 }

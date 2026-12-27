@@ -16,6 +16,18 @@ import Testing
         folder.appendingPathComponent(name)
     }
 
+    private func catalog(_ id: String) throws -> FileType {
+        try #require(FileTypeCatalog.builtIn.first { $0.id == id })
+    }
+
+    private func inode(_ url: URL) throws -> Int {
+        try #require(FileManager.default.attributesOfItem(atPath: url.path)[.systemFileNumber] as? Int)
+    }
+
+    private func hasBrokenCopy(_ folder: URL) -> Bool {
+        FileManager.default.fileExists(atPath: file(folder, "settings.broken.json").path)
+    }
+
     private func changedSettings() -> AppSettings {
         var settings = AppSettings.standard
         settings.types.reverse()
@@ -77,10 +89,147 @@ import Testing
         #expect(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)) == .standard)
     }
 
-    @Test(arguments: [#"{"types":[{"id":"a"}]}"#, #"{"types":[{"naming":{"ext":{"_0":"a"}}}]}"#])
-    func idAndNamingAreRequired(json: String) {
-        #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+    static let damaged = #"""
+        {"didFinishOnboarding":true,"showsHiddenFileHint":"no","types":[
+        {"id":"mine","label":"Mine","naming":{"ext":{"_0":"mine"}}},
+        {"id":"no-naming","label":"x"},
+        {"id":"strange","naming":{"regex":{"_0":"a"}}},
+        {"naming":{"ext":{"_0":"no-id"}}},
+        null, "text",
+        {"id":"md","label":"x","naming":5},
+        {"id":"txt","label":7,"isEnabled":"yes","template":null,"naming":{"ext":{"_0":"txt"}}},
+        {"id":"last","naming":{"fixed":{"_0":"Last"}},"isExecutable":1,"isEnabled":false}]}
+        """#
+
+    @Test func damagedEntriesDoNotCostTheRest() throws {
+        try withTemporaryFolder { folder in
+            try Data(Self.damaged.utf8).write(to: file(folder))
+            let loaded = SettingsStore(directory: folder).load()
+
+            let expected = [
+                FileType(id: "mine", label: "Mine", naming: .ext("mine")),
+                try catalog("md"),
+                try catalog("txt"),
+                FileType(id: "last", label: "last", naming: .fixed("Last"), isEnabled: false),
+            ]
+            #expect(Array(loaded.types.prefix(expected.count)) == expected)
+            #expect(loaded.types.count == FileTypeCatalog.builtIn.count + 2)
+            #expect(loaded.didFinishOnboarding)
+            #expect(loaded.showsHiddenFileHint)
+            let copy = try String(contentsOf: file(folder, "settings.broken.json"), encoding: .utf8)
+            #expect(copy == Self.damaged)
+        }
+    }
+
+    @Test(arguments: [
+        #"{"types":[{"id":"a"}]}"#,
+        #"{"types":[{"naming":{"ext":{"_0":"a"}}}]}"#,
+        #"{"types":[{"id":"sh","naming":{"ext":{"_0":"sh"}},"isExecutable":"yes"}]}"#,
+        #"{"didFinishOnboarding":1}"#,
+        #"{"types":{}}"#,
+        #"{"types":null}"#,
+        "[1]",
+    ])
+    func anythingSkippedOrReplacedKeepsACopy(json: String) throws {
+        try withTemporaryFolder { folder in
+            try Data(json.utf8).write(to: file(folder))
+            _ = SettingsStore(directory: folder).load()
+            #expect(hasBrokenCopy(folder))
+        }
+    }
+
+    @Test func missingKeysComeFromTheCatalogWithoutACopy() throws {
+        try withTemporaryFolder { folder in
+            let json = #"{"types":[{"id":"sh","naming":{"ext":{"_0":"sh"}}}]}"#
+            try Data(json.utf8).write(to: file(folder))
+            let loaded = SettingsStore(directory: folder).load()
+            let shell = try catalog("sh")
+            #expect(loaded.types.first == shell)
+            #expect(!hasBrokenCopy(folder))
+        }
+    }
+
+    // MARK: - Loading for editing
+
+    @Test func loadForEditingAcceptsAMissingFile() throws {
+        try withTemporaryFolder { folder in
+            let missing = folder.appendingPathComponent("not-yet-there", isDirectory: true)
+            let loaded = try SettingsStore(directory: missing).loadForEditing()
+            #expect(loaded == .standard)
+            #expect(!FileManager.default.fileExists(atPath: missing.path))
+        }
+    }
+
+    @Test func loadForEditingThrowsIfTheFileCannotBeRead() throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            try store.save(changedSettings())
+            try withRights(0o000, on: file(folder)) {
+                #expect(throws: (any Error).self) { try store.loadForEditing() }
+                #expect(store.load() == .standard)
+            }
+        }
+    }
+
+    @Test(arguments: ["{kaputt", #"{"types":[{"id":"a"}]}"#])
+    func loadForEditingThrowsWithoutABackup(json: String) throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            try Data(json.utf8).write(to: file(folder))
+            try withRights(0o555, on: folder) {
+                #expect(throws: (any Error).self) { try store.loadForEditing() }
+                _ = store.load()  // the extension carries on
+            }
+            let settings = try store.loadForEditing()
+            #expect(settings == store.load())
+            #expect(hasBrokenCopy(folder))
+        }
+    }
+
+    @Test func loadForEditingNeedsNoBackupForAHealthyFile() throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            let settings = changedSettings()
+            try store.save(settings)
+            try withRights(0o555, on: folder) {
+                let loaded = try store.loadForEditing()
+                #expect(loaded == settings)
+            }
+        }
+    }
+
+    // MARK: - Files
+
+    @Test func emptyFileKeepsTheOlderCopy() throws {
+        try withTemporaryFolder { folder in
+            try Data("useful".utf8).write(to: file(folder, "settings.broken.json"))
+            try Data().write(to: file(folder))
+            let store = SettingsStore(directory: folder)
+            #expect(try store.loadForEditing() == .standard)
+            let copy = try String(contentsOf: file(folder, "settings.broken.json"), encoding: .utf8)
+            #expect(copy == "useful")
+        }
+    }
+
+    @Test func sameCopyIsNotWrittenAgain() throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            try Data("{kaputt".utf8).write(to: file(folder))
+            _ = store.load()
+            let first = try inode(file(folder, "settings.broken.json"))
+            _ = store.load()
+            #expect(try inode(file(folder, "settings.broken.json")) == first)
+        }
+    }
+
+    @Test func savingReplacesTheFileAtomically() throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            try store.save(.standard)
+            // A second link keeps the first inode in use, so it cannot be handed out again.
+            try FileManager.default.linkItem(at: file(folder), to: file(folder, "first"))
+            try store.save(changedSettings())
+            #expect(try inode(file(folder)) != inode(file(folder, "first")))
         }
     }
 

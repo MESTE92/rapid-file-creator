@@ -88,6 +88,79 @@ import Testing
         }
     }
 
+    @Test func overlappingDrainsDeliverEveryRequestOnce() throws {
+        try withTemporaryFolder { directory in
+            let queue = RequestQueue(directory: directory)
+            for _ in 0..<3 {
+                let sent = (0..<300).map { _ in request() }
+                for item in sent { try queue.enqueue(item) }
+                let delivered = Collected<UUID>()
+                let drainTime = now
+                DispatchQueue.concurrentPerform(iterations: 8) { _ in
+                    delivered.append(queue.drain(now: drainTime).map(\.id))
+                }
+                #expect(delivered.values.count == sent.count)
+                #expect(Set(delivered.values) == Set(sent.map(\.id)))
+            }
+        }
+    }
+
+    @Test func parallelWritersAndOneDrainerLoseNothing() throws {
+        try withTemporaryFolder { directory in
+            let queue = RequestQueue(directory: directory)
+            let sent = (0..<400).map { _ in request() }
+            let failures = Collected<String>()
+            let writers = DispatchGroup()
+            for writer in 0..<4 {
+                DispatchQueue.global().async(group: writers) {
+                    for item in sent[(writer * 100)..<((writer + 1) * 100)] {
+                        do { try queue.enqueue(item) } catch { failures.append(["\(error)"]) }
+                    }
+                }
+            }
+            var delivered: [UUID] = []
+            while writers.wait(timeout: .now()) == .timedOut {
+                delivered += queue.drain(now: now).map(\.id)
+            }
+            delivered += queue.drain(now: now).map(\.id)
+            #expect(failures.values.isEmpty)
+            #expect(delivered.count == sent.count)
+            #expect(Set(delivered) == Set(sent.map(\.id)))
+        }
+    }
+
+    @Test func oldLeftoversAreRemovedAndYoungOnesKept() throws {
+        try withTemporaryFolder { directory in
+            let queue = RequestQueue(directory: directory)
+            try queue.enqueue(request())
+            let leftovers = ["old.claimed", "old.json.sb-1234", "young.claimed", "young.json.sb-1234"]
+            for name in leftovers {
+                let file = requests(directory).appendingPathComponent(name)
+                try Data("x".utf8).write(to: file)
+                // Measured against the real time, not the time passed to drain.
+                let age: TimeInterval = name.hasPrefix("old") ? 90 : 30
+                try FileManager.default.setAttributes(
+                    [.modificationDate: Date(timeIntervalSinceNow: -age)], ofItemAtPath: file.path)
+            }
+            #expect(queue.drain(now: now).count == 1)
+            #expect(try files(directory) == ["young.claimed", "young.json.sb-1234"])
+        }
+    }
+
+    @Test func onlyRegularFilesAreTouched() throws {
+        try withTemporaryFolder { directory in
+            let queue = RequestQueue(directory: directory)
+            try queue.enqueue(request())
+            _ = queue.drain(now: now)
+            let target = directory.appendingPathComponent("target")
+            try Data("keep".utf8).write(to: target)
+            try FileManager.default.createSymbolicLink(
+                at: requests(directory).appendingPathComponent("link.json"), withDestinationURL: target)
+            #expect(queue.drain(now: now).isEmpty)
+            #expect(try files(directory) == ["link.json"])
+        }
+    }
+
     @Test func specialFolderNames() throws {
         try withTemporaryFolder { directory in
             let queue = RequestQueue(directory: directory)
@@ -97,5 +170,22 @@ import Testing
             #expect(delivered.folder?.path == folder.path)
             #expect(delivered.folder?.isFileURL == true)
         }
+    }
+}
+
+private final class Collected<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [Value] = []
+
+    var values: [Value] {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    func append(_ new: [Value]) {
+        lock.lock()
+        defer { lock.unlock() }
+        stored += new
     }
 }
