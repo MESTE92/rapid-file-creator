@@ -6,14 +6,6 @@ import Cocoa
 final class MessagePresenter: NSObject {
     private var alerts: [NSAlert] = []
 
-    var isShowingMessage: Bool { !alerts.isEmpty }
-
-    /// Unhides the app and brings it to the front.
-    static func comeForward() {
-        NSApp.unhide(nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
     func show(_ title: String, _ text: String) {
         let alert = NSAlert()
         alert.messageText = title
@@ -23,19 +15,18 @@ final class MessagePresenter: NSObject {
         button.action = #selector(dismiss(_:))
         alerts.append(alert)
         alert.layout()
-        alert.window.level = .floating
+        alert.window.level = AppWindows.messageLevel
         alert.window.hidesOnDeactivate = false
         alert.window.center()
-        Self.comeForward()
+        AppWindows.opened(alert.window)
+        AppWindows.comeForward()
         alert.window.makeKeyAndOrderFront(nil)
     }
 
     @objc private func dismiss(_ sender: NSButton) {
         guard let index = alerts.firstIndex(where: { $0.window == sender.window }) else { return }
-        alerts.remove(at: index).window.orderOut(nil)
-        // Hiding would also hide an open panel that is still waiting for an answer.
-        if alerts.isEmpty && !NSApp.windows.contains(where: { $0 is NSOpenPanel && $0.isVisible }) {
-            NSApp.hide(nil)
-        }
+        let window = alerts.remove(at: index).window
+        window.orderOut(nil)
+        AppWindows.closed(window)
     }
 }

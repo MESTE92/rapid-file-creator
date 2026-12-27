@@ -70,7 +70,8 @@ final class FolderAccess: ObservableObject {
         panel.level = .floating
         panel.hidesOnDeactivate = false
         openPanel = panel
-        MessagePresenter.comeForward()
+        AppWindows.opened(panel)
+        AppWindows.comeForward()
         let response = await withCheckedContinuation { continuation in
             panel.begin { response in
                 // Cleared before resuming: a wake-up must not bring an answered panel back.
@@ -80,12 +81,7 @@ final class FolderAccess: ObservableObject {
             raisePanel()
         }
         wasCancelled = response != .OK
-        // Give the front back to Finder; a message would bring the app forward again.
-        defer {
-            if !messages.isShowingMessage {
-                NSApp.hide(nil)
-            }
-        }
+        AppWindows.closed(panel)
         guard response == .OK, let url = panel.url else { return false }
         guard FolderCoverage.covers(folder, root: url) else {
             messages.show(
@@ -103,7 +99,7 @@ final class FolderAccess: ObservableObject {
     /// Brings a waiting panel to the front again. Does nothing if there is none.
     func raisePanel() {
         guard let openPanel else { return }
-        MessagePresenter.comeForward()
+        AppWindows.comeForward()
         openPanel.level = .floating
         openPanel.makeKeyAndOrderFront(nil)
         openPanel.orderFrontRegardless()

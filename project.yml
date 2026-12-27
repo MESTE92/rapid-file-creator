@@ -59,6 +59,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.mst-labs.rapidfilecreator
+        # The bundle carries the name people see, for example in System Settings.
+        PRODUCT_NAME: Rapid File Creator
+        PRODUCT_MODULE_NAME: RapidFileCreator
+        EXECUTABLE_NAME: RapidFileCreator
     scheme: {}
   RapidFileCreatorFinder:
     type: app-extension
