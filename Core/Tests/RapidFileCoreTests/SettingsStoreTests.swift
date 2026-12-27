@@ -149,6 +149,24 @@ import Testing
         }
     }
 
+    @Test func eachTypeIDOccursOnce() throws {
+        try withTemporaryFolder { folder in
+            let store = SettingsStore(directory: folder)
+            var settings = AppSettings.standard
+            var second = settings.types[0]
+            second.label = "Second"
+            settings.types[0].label = "First"
+            settings.types.append(second)
+            try store.save(settings)
+
+            let loaded = store.load()
+            #expect(loaded.types.map(\.id) == FileTypeCatalog.builtIn.map(\.id))
+            #expect(loaded.types.first?.label == "First")
+            // Something of the file is gone after the next save, so a copy is kept.
+            #expect(hasBrokenCopy(folder))
+        }
+    }
+
     // MARK: - Loading for editing
 
     @Test func loadForEditingAcceptsAMissingFile() throws {

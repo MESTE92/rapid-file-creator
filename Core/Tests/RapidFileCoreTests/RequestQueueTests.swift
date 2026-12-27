@@ -161,6 +161,23 @@ import Testing
         }
     }
 
+    @Test func enqueueWritesAtomically() throws {
+        try withTemporaryFolder { directory in
+            let queue = RequestQueue(directory: directory)
+            let item = request()
+            try queue.enqueue(item)
+            let file = requests(directory).appendingPathComponent("\(item.id.uuidString).json")
+            // A second link keeps the first inode in use, so it cannot be handed out again.
+            let first = directory.appendingPathComponent("first")
+            try FileManager.default.linkItem(at: file, to: first)
+            try queue.enqueue(item)
+            let manager = FileManager.default
+            let old = try manager.attributesOfItem(atPath: first.path)[.systemFileNumber] as? Int
+            let new = try manager.attributesOfItem(atPath: file.path)[.systemFileNumber] as? Int
+            #expect(old != new)
+        }
+    }
+
     @Test func specialFolderNames() throws {
         try withTemporaryFolder { directory in
             let queue = RequestQueue(directory: directory)

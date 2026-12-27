@@ -35,7 +35,16 @@ public struct SettingsStore: Sendable {
         let damage = DecodingDamage()
         let decoder = JSONDecoder()
         decoder.userInfo[DecodingDamage.key] = damage
-        let decoded = try? decoder.decode(AppSettings.self, from: data)
+        var decoded = try? decoder.decode(AppSettings.self, from: data)
+        // The id is the identity of a type in menus and lists: the first entry wins.
+        if let types = decoded?.types {
+            var seen = Set<String>()
+            let unique = types.filter { seen.insert($0.id).inserted }
+            if unique.count < types.count {
+                decoded?.types = unique
+                damage.found = true
+            }
+        }
         if decoded == nil || damage.found {
             do {
                 try keepCopy(of: data)
