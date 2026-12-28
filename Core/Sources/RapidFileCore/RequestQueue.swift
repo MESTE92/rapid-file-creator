@@ -69,7 +69,7 @@ public struct RequestQueue: Sendable {
         var names: [String] = []
         while let entry = readdir(stream) {
             let length = Int(entry.pointee.d_namlen)
-            let name = withUnsafeBytes(of: entry.pointee.d_name) {
+            let name = withUnsafeBytes(of: &entry.pointee.d_name) {
                 String(decoding: $0.prefix(length), as: UTF8.self)
             }
             if name != "." && name != ".." { names.append(name) }

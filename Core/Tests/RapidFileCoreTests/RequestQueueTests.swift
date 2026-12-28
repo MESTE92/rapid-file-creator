@@ -41,6 +41,19 @@ import Testing
         }
     }
 
+    /// Enough names that listing them reads more than one entry's buffer holds.
+    @Test func manyWaitingRequestsAreAllReturned() throws {
+        try withTemporaryFolder { directory in
+            let queue = RequestQueue(directory: directory)
+            let waiting = (0..<60).map { _ in request(age: 1) }
+            for item in waiting { try queue.enqueue(item) }
+
+            #expect(Set(queue.drain(now: now).map(\.id)) == Set(waiting.map(\.id)))
+            let left = try files(directory)
+            #expect(left.isEmpty)
+        }
+    }
+
     @Test func missingDirectoryGivesNothing() throws {
         try withTemporaryFolder { directory in
             let queue = RequestQueue(directory: directory.appendingPathComponent("missing"))
