@@ -5,8 +5,11 @@ import RapidFileCore
 /// the keyboard on when one closes, and gives the front back to Finder with the last one.
 @MainActor
 enum AppWindows {
-    /// Messages lie above everything else, also above an open panel that appears later.
+    /// Messages lie above the app's other windows, except a folder panel that appears later.
     static let messageLevel = NSWindow.Level(rawValue: NSWindow.Level.modalPanel.rawValue + 1)
+    /// The window opened last is in front and has the keyboard, so a folder panel lies above
+    /// messages. Its level differs from theirs, by which `KeyboardHandover` knows messages.
+    static let panelLevel = NSWindow.Level(rawValue: messageLevel.rawValue + 1)
 
     /// In the order of their last use, the latest one last. AppKit cannot be asked for it:
     /// its window lists leave out the panels of messages.
@@ -29,6 +32,10 @@ enum AppWindows {
     static func opened(_ window: NSWindow) {
         watchKeysAndWindows()
         noteUse()
+        // A window that opens while a panel waits must not lie under it with the keyboard.
+        for case let panel as NSSavePanel in open where panel !== window {
+            panel.level = .floating
+        }
         open.removeAll { $0 === window }
         open.append(window)
     }

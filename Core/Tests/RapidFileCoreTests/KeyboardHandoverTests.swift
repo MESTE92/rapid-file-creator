@@ -80,3 +80,9 @@ private func next(
     // Key since the close, but open before it: the message still takes over.
     #expect(next(windows, key: "name", openAtClose: ["message", "name"]) == "message")
 }
+
+@Test func aPanelAboveTheMessagesKeepsOrTakesTheKeyboard() {
+    let windows = [window("panel", level: 10), message("message")]
+    #expect(next(windows) == "panel")
+    #expect(next(windows, key: "panel") == nil)
+}

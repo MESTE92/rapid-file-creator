@@ -182,7 +182,7 @@ final class FolderAccess: NSObject, ObservableObject {
         panel.directoryURL = folder
         panel.prompt = String(localized: "Allow")
         // Above the Finder windows: without Dock icon a covered panel could not be found again.
-        panel.level = .floating
+        panel.level = AppWindows.panelLevel
         panel.hidesOnDeactivate = false
         return panel
     }
@@ -210,7 +210,7 @@ final class FolderAccess: NSObject, ObservableObject {
     func raisePanel() {
         guard let openPanel else { return }
         AppWindows.comeForward()
-        openPanel.level = .floating
+        openPanel.level = AppWindows.panelLevel
         openPanel.makeKeyAndOrderFront(nil)
         openPanel.orderFrontRegardless()
     }
