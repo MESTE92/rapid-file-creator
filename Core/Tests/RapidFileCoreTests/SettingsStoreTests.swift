@@ -262,6 +262,55 @@ import Testing
         }
     }
 
+    // MARK: - Only a plain file is read
+
+    /// Another program can write to the shared folder and put something else there.
+    enum Planted: CaseIterable {
+        case symbolicLink, hardLink, directory, pipe, tooLarge
+    }
+
+    @Test(arguments: Planted.allCases)
+    func onlyAPlainFileIsRead(planted: Planted) throws {
+        try withTemporaryFolder { folder in
+            let manager = FileManager.default
+            let shared = folder.appendingPathComponent("shared", isDirectory: true)
+            try manager.createDirectory(at: shared, withIntermediateDirectories: false)
+            let secret = folder.appendingPathComponent("secret.txt")
+            try Data("secret".utf8).write(to: secret)
+            switch planted {
+            case .symbolicLink:
+                try manager.createSymbolicLink(at: file(shared), withDestinationURL: secret)
+            case .hardLink:
+                try manager.linkItem(at: secret, to: file(shared))
+            case .directory:
+                try manager.createDirectory(at: file(shared), withIntermediateDirectories: false)
+            case .pipe:
+                #expect(mkfifo(file(shared).path, 0o600) == 0)
+            case .tooLarge:
+                #expect(manager.createFile(atPath: file(shared).path, contents: nil))
+                #expect(truncate(file(shared).path, 16 * 1024 * 1024 + 1) == 0)
+            }
+            let store = SettingsStore(directory: shared)
+            #expect(store.load() == .standard)
+            #expect(throws: (any Error).self) { try store.loadForEditing() }
+            #expect(!hasBrokenCopy(shared))
+        }
+    }
+
+    @Test func theOldCopyIsNotReadThroughALink() throws {
+        try withTemporaryFolder { folder in
+            let secret = folder.appendingPathComponent("secret.txt")
+            try Data("{kaputt".utf8).write(to: secret)
+            try Data("{kaputt".utf8).write(to: file(folder))
+            let copy = file(folder, "settings.broken.json")
+            try FileManager.default.createSymbolicLink(at: copy, withDestinationURL: secret)
+            _ = SettingsStore(directory: folder).load()
+            // The link is replaced by a real copy, although its target holds the same.
+            let type = try FileManager.default.attributesOfItem(atPath: copy.path)[.type] as? FileAttributeType
+            #expect(type == .typeRegular)
+        }
+    }
+
     @Test func brokenFileInReadOnlyDirectoryGivesStandard() throws {
         try withTemporaryFolder { folder in
             try Data("{kaputt".utf8).write(to: file(folder))

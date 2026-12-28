@@ -27,7 +27,7 @@ public struct SettingsStore: Sendable {
     private func load(requiringBackup: Bool) throws -> AppSettings {
         let data: Data
         do {
-            data = try Data(contentsOf: file)
+            data = try PlainFile.read(file)
         } catch CocoaError.fileReadNoSuchFile {
             return .standard
         }
@@ -66,7 +66,7 @@ public struct SettingsStore: Sendable {
     /// just have saved a new one. Nothing is written for empty data, which would only replace
     /// a useful older copy, or if the copy is already there.
     private func keepCopy(of data: Data) throws {
-        guard !data.isEmpty, (try? Data(contentsOf: brokenCopy)) != data else { return }
+        guard !data.isEmpty, (try? PlainFile.read(brokenCopy)) != data else { return }
         try data.write(to: brokenCopy, options: .atomic)
     }
 
