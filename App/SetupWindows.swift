@@ -33,7 +33,14 @@ final class SetupWindows: NSObject, NSWindowDelegate {
         }
         model.reload()
         // Unreadable settings could never be marked as finished; their window says why.
-        if let settings = model.settings, !settings.didFinishOnboarding {
+        var isFinished = model.settings?.didFinishOnboarding
+        #if DEBUG
+            // To test the onboarding on a Mac that has finished it; nothing is changed by this.
+            if isFinished != nil && CommandLine.arguments.contains("--show-onboarding") {
+                isFinished = false
+            }
+        #endif
+        if isFinished == false {
             showOnboarding()
         } else {
             showSettings()
