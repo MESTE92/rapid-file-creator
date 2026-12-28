@@ -75,19 +75,26 @@ else
 fi
 
 # xcodebuild archive registers the copy it builds, and Finder may run the extension from there.
-# Records left behind keep the installed copy out of Finder's menu, so unregister every app
-# below $work, and nothing else, while its files still exist.
+# Such records keep the installed copy out of Finder's menu, so unregister every app below the
+# given folders while its files still exist.
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-cleanup() {
-    local copy
-    if [[ -d $work && -x $lsregister ]]; then
+unregister_copies() {
+    local dir copy
+    [[ -x $lsregister ]] || return 0
+    for dir; do
+        [[ -d $dir ]] || continue
         # An app that was never registered makes lsregister fail: that must not matter.
         while IFS= read -r -d '' copy; do
             "$lsregister" -u "$copy" >/dev/null 2>&1 || true
-        done < <(find "$work" -type d -name '*.app' -print0)
-    fi
+        done < <(find "$dir" -type d -name '*.app' -print0)
+    done
+}
+cleanup() {
+    unregister_copies "$work"
     rm -rf "${work:?}"
 }
+# A killed run of another version leaves its folder: forget its apps too, but keep its files.
+unregister_copies "$root"/build/release/.work-*
 cleanup
 mkdir -p "$work"
 trap cleanup EXIT
@@ -111,6 +118,9 @@ xcodebuild -project RapidFileCreator.xcodeproj -scheme RapidFileCreator -configu
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$identity" OTHER_CODE_SIGN_FLAGS="$timestamp" \
     ENABLE_HARDENED_RUNTIME=YES CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
     archive >>"$log" 2>&1 || die "the archive failed, see $log"
+# Now, not only at the end: the checks and notarization take minutes. A failed archive has
+# ended in cleanup already.
+unregister_copies "$work"
 
 app="$archive/Products/Applications/$app_name.app"
 extension=$app/Contents/PlugIns/RapidFileCreatorFinder.appex
