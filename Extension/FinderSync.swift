@@ -167,25 +167,44 @@ final class FinderSync: FIFinderSync {
             Self.logger.error("Request not saved: \(error, privacy: .private)")
             return
         }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        configuration.addsToRecentItems = false
-        let report: @Sendable (NSRunningApplication?, (any Error)?) -> Void = { _, error in
-            if let error {
-                Self.logger.error("Waking the app failed: \(error, privacy: .private)")
-            }
-        }
+        wake()
+    }
+
+    private func wake() {
         // The app this extension is part of, in Contents/PlugIns. Left to the link alone,
         // another copy of the app could be woken, which may read another shared folder.
         let app = Bundle.main.bundleURL
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         guard app.pathExtension == "app" else {
-            NSWorkspace.shared.open(Self.wakeURL, configuration: configuration, completionHandler: report)
+            Self.wakeByLink()
             return
         }
+        let configuration = Self.wakeConfiguration()
         // Also not a copy that happens to be running.
         configuration.allowsRunningApplicationSubstitution = false
         NSWorkspace.shared.open(
-            [Self.wakeURL], withApplicationAt: app, configuration: configuration, completionHandler: report)
+            [Self.wakeURL], withApplicationAt: app, configuration: configuration
+        ) { _, error in
+            guard let error else { return }
+            Self.logger.error("Waking the containing app failed: \(error, privacy: .private)")
+            // It may have been moved while the extension runs; the link still finds it.
+            Self.wakeByLink()
+        }
+    }
+
+    /// Whichever app macOS takes for the link; tried once, without a further fallback.
+    private static func wakeByLink() {
+        NSWorkspace.shared.open(wakeURL, configuration: wakeConfiguration()) { _, error in
+            if let error {
+                logger.error("Waking the app failed: \(error, privacy: .private)")
+            }
+        }
+    }
+
+    private static func wakeConfiguration() -> NSWorkspace.OpenConfiguration {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        configuration.addsToRecentItems = false
+        return configuration
     }
 }
