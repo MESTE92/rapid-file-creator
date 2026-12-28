@@ -47,6 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         processPending()
     }
 
+    /// Files opened with the app ("Open With", `open -a`) are ignored. Without this method
+    /// AppKit shows a modal alert that the file could not be opened. Links do not end up
+    /// here, they have their own handler.
+    func application(_ application: NSApplication, open urls: [URL]) {}
+
     /// The user opened the app while it was already running, or clicked its Dock icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if sender.activationPolicy() == .regular && AppWindows.hasOpenWindows {
