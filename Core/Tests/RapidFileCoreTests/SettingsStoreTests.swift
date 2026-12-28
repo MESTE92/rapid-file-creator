@@ -28,6 +28,20 @@ import Testing
         FileManager.default.fileExists(atPath: file(folder, "settings.broken.json").path)
     }
 
+    /// Stands for the app's own container, which keeps the copy of a damaged file.
+    private func own(_ folder: URL) -> URL {
+        folder.appendingPathComponent("own", isDirectory: true)
+    }
+
+    /// The store as the app sets it up.
+    private func appStore(_ folder: URL) -> SettingsStore {
+        SettingsStore(directory: folder, backupDirectory: own(folder))
+    }
+
+    private func copy(_ folder: URL) throws -> String {
+        try String(contentsOf: file(own(folder), "settings.broken.json"), encoding: .utf8)
+    }
+
     private func changedSettings() -> AppSettings {
         var settings = AppSettings.standard
         settings.types.reverse()
@@ -104,7 +118,7 @@ import Testing
     @Test func damagedEntriesDoNotCostTheRest() throws {
         try withTemporaryFolder { folder in
             try Data(Self.damaged.utf8).write(to: file(folder))
-            let loaded = SettingsStore(directory: folder).load()
+            let loaded = try appStore(folder).loadForEditing()
 
             let expected = [
                 FileType(id: "mine", label: "Mine", naming: .ext("mine")),
@@ -116,8 +130,7 @@ import Testing
             #expect(loaded.types.count == FileTypeCatalog.builtIn.count + 2)
             #expect(loaded.didFinishOnboarding)
             #expect(loaded.showsHiddenFileHint)
-            let copy = try String(contentsOf: file(folder, "settings.broken.json"), encoding: .utf8)
-            #expect(copy == Self.damaged)
+            #expect(try copy(folder) == Self.damaged)
         }
     }
 
@@ -133,8 +146,8 @@ import Testing
     func anythingSkippedOrReplacedKeepsACopy(json: String) throws {
         try withTemporaryFolder { folder in
             try Data(json.utf8).write(to: file(folder))
-            _ = SettingsStore(directory: folder).load()
-            #expect(hasBrokenCopy(folder))
+            _ = try appStore(folder).loadForEditing()
+            #expect(hasBrokenCopy(own(folder)))
         }
     }
 
@@ -142,16 +155,16 @@ import Testing
         try withTemporaryFolder { folder in
             let json = #"{"types":[{"id":"sh","naming":{"ext":{"_0":"sh"}}}]}"#
             try Data(json.utf8).write(to: file(folder))
-            let loaded = SettingsStore(directory: folder).load()
+            let loaded = try appStore(folder).loadForEditing()
             let shell = try catalog("sh")
             #expect(loaded.types.first == shell)
-            #expect(!hasBrokenCopy(folder))
+            #expect(!hasBrokenCopy(own(folder)))
         }
     }
 
     @Test func eachTypeIDOccursOnce() throws {
         try withTemporaryFolder { folder in
-            let store = SettingsStore(directory: folder)
+            let store = appStore(folder)
             var settings = AppSettings.standard
             var second = settings.types[0]
             second.label = "Second"
@@ -159,11 +172,11 @@ import Testing
             settings.types.append(second)
             try store.save(settings)
 
-            let loaded = store.load()
+            let loaded = try store.loadForEditing()
             #expect(loaded.types.map(\.id) == FileTypeCatalog.builtIn.map(\.id))
             #expect(loaded.types.first?.label == "First")
             // Something of the file is gone after the next save, so a copy is kept.
-            #expect(hasBrokenCopy(folder))
+            #expect(hasBrokenCopy(own(folder)))
         }
     }
 
@@ -192,15 +205,18 @@ import Testing
     @Test(arguments: ["{kaputt", #"{"types":[{"id":"a"}]}"#])
     func loadForEditingThrowsWithoutABackup(json: String) throws {
         try withTemporaryFolder { folder in
-            let store = SettingsStore(directory: folder)
+            let store = appStore(folder)
             try Data(json.utf8).write(to: file(folder))
-            try withRights(0o555, on: folder) {
+            try FileManager.default.createDirectory(at: own(folder), withIntermediateDirectories: false)
+            try withRights(0o555, on: own(folder)) {
                 #expect(throws: (any Error).self) { try store.loadForEditing() }
                 _ = store.load()  // the extension carries on
             }
+            // Without a folder for the copy there is none either.
+            #expect(throws: (any Error).self) { try SettingsStore(directory: folder).loadForEditing() }
             let settings = try store.loadForEditing()
             #expect(settings == store.load())
-            #expect(hasBrokenCopy(folder))
+            #expect(hasBrokenCopy(own(folder)))
         }
     }
 
@@ -218,25 +234,53 @@ import Testing
 
     // MARK: - Files
 
+    /// Another program can read the shared folder: what was read there must not be written
+    /// back under another name, or a file of the user could reach that program.
+    @Test func theCopyNeverGoesIntoTheSharedFolder() throws {
+        try withTemporaryFolder { folder in
+            let shared = folder.appendingPathComponent("shared", isDirectory: true)
+            try FileManager.default.createDirectory(at: shared, withIntermediateDirectories: false)
+            try Data("older".utf8).write(to: file(shared, "settings.broken.json"))
+            try Data("{kaputt".utf8).write(to: file(shared))
+            let store = SettingsStore(directory: shared, backupDirectory: own(folder))
+            #expect(try store.loadForEditing() == .standard)
+            #expect(try copy(folder) == "{kaputt")
+            // An old copy stays where it was, unchanged.
+            let old = try String(contentsOf: file(shared, "settings.broken.json"), encoding: .utf8)
+            #expect(old == "older")
+            let left = try FileManager.default.contentsOfDirectory(atPath: shared.path).sorted()
+            #expect(left == ["settings.broken.json", "settings.json"])
+        }
+    }
+
+    @Test func loadWritesNothing() throws {
+        try withTemporaryFolder { folder in
+            try Data("{kaputt".utf8).write(to: file(folder))
+            #expect(appStore(folder).load() == .standard)
+            #expect(SettingsStore(directory: folder).load() == .standard)
+            let left = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            #expect(left == ["settings.json"])
+        }
+    }
+
     @Test func emptyFileKeepsTheOlderCopy() throws {
         try withTemporaryFolder { folder in
-            try Data("useful".utf8).write(to: file(folder, "settings.broken.json"))
+            try FileManager.default.createDirectory(at: own(folder), withIntermediateDirectories: false)
+            try Data("useful".utf8).write(to: file(own(folder), "settings.broken.json"))
             try Data().write(to: file(folder))
-            let store = SettingsStore(directory: folder)
-            #expect(try store.loadForEditing() == .standard)
-            let copy = try String(contentsOf: file(folder, "settings.broken.json"), encoding: .utf8)
-            #expect(copy == "useful")
+            #expect(try appStore(folder).loadForEditing() == .standard)
+            #expect(try copy(folder) == "useful")
         }
     }
 
     @Test func sameCopyIsNotWrittenAgain() throws {
         try withTemporaryFolder { folder in
-            let store = SettingsStore(directory: folder)
+            let store = appStore(folder)
             try Data("{kaputt".utf8).write(to: file(folder))
-            _ = store.load()
-            let first = try inode(file(folder, "settings.broken.json"))
-            _ = store.load()
-            #expect(try inode(file(folder, "settings.broken.json")) == first)
+            _ = try store.loadForEditing()
+            let first = try inode(file(own(folder), "settings.broken.json"))
+            _ = try store.loadForEditing()
+            #expect(try inode(file(own(folder), "settings.broken.json")) == first)
         }
     }
 
@@ -253,11 +297,11 @@ import Testing
 
     @Test func brokenFileGivesStandard() throws {
         try withTemporaryFolder { folder in
-            let store = SettingsStore(directory: folder)
-            try Data("older".utf8).write(to: file(folder, "settings.broken.json"))
+            try FileManager.default.createDirectory(at: own(folder), withIntermediateDirectories: false)
+            try Data("older".utf8).write(to: file(own(folder), "settings.broken.json"))
             try Data("{kaputt".utf8).write(to: file(folder))
-            #expect(store.load() == .standard)
-            #expect(try String(contentsOf: file(folder, "settings.broken.json"), encoding: .utf8) == "{kaputt")
+            #expect(try appStore(folder).loadForEditing() == .standard)
+            #expect(try copy(folder) == "{kaputt")
             #expect(try String(contentsOf: file(folder), encoding: .utf8) == "{kaputt")
         }
     }
@@ -290,10 +334,11 @@ import Testing
                 #expect(manager.createFile(atPath: file(shared).path, contents: nil))
                 #expect(truncate(file(shared).path, 16 * 1024 * 1024 + 1) == 0)
             }
-            let store = SettingsStore(directory: shared)
+            let store = SettingsStore(directory: shared, backupDirectory: own(folder))
             #expect(store.load() == .standard)
             #expect(throws: (any Error).self) { try store.loadForEditing() }
             #expect(!hasBrokenCopy(shared))
+            #expect(!hasBrokenCopy(own(folder)))
         }
     }
 
@@ -302,22 +347,13 @@ import Testing
             let secret = folder.appendingPathComponent("secret.txt")
             try Data("{kaputt".utf8).write(to: secret)
             try Data("{kaputt".utf8).write(to: file(folder))
-            let copy = file(folder, "settings.broken.json")
+            try FileManager.default.createDirectory(at: own(folder), withIntermediateDirectories: false)
+            let copy = file(own(folder), "settings.broken.json")
             try FileManager.default.createSymbolicLink(at: copy, withDestinationURL: secret)
-            _ = SettingsStore(directory: folder).load()
+            _ = try appStore(folder).loadForEditing()
             // The link is replaced by a real copy, although its target holds the same.
             let type = try FileManager.default.attributesOfItem(atPath: copy.path)[.type] as? FileAttributeType
             #expect(type == .typeRegular)
-        }
-    }
-
-    @Test func brokenFileInReadOnlyDirectoryGivesStandard() throws {
-        try withTemporaryFolder { folder in
-            try Data("{kaputt".utf8).write(to: file(folder))
-            try withRights(0o555, on: folder) {
-                #expect(SettingsStore(directory: folder).load() == .standard)
-            }
-            #expect(!FileManager.default.fileExists(atPath: file(folder, "settings.broken.json").path))
         }
     }
 

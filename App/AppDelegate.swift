@@ -22,7 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Before any wake-up can be delivered.
         access.restore()
         if let directory = AppGroup.directory {
-            let model = SettingsModel(store: SettingsStore(directory: directory))
+            // In the app's own container, which other programs cannot read.
+            let backup = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+                .first?.appendingPathComponent("de.mst-labs.rapidfilecreator", isDirectory: true)
+            let model = SettingsModel(store: SettingsStore(directory: directory, backupDirectory: backup))
             let windows = SetupWindows(model: model, access: access, messages: messages)
             self.windows = windows
             handler = RequestHandler(

@@ -3,28 +3,32 @@ import Foundation
 /// Reads and writes `settings.json` in a directory shared by the app and the extension.
 public struct SettingsStore: Sendable {
     private let directory: URL
+    private let backupDirectory: URL?
     private var file: URL { directory.appendingPathComponent("settings.json", isDirectory: false) }
-    private var brokenCopy: URL { directory.appendingPathComponent("settings.broken.json", isDirectory: false) }
 
-    public init(directory: URL) {
+    /// `backupDirectory` receives the copy of a damaged file. It must be a folder that only
+    /// the app can reach, never the shared one: another program writes there, and whatever
+    /// it made the app read must not come back to it. The extension passes none.
+    public init(directory: URL, backupDirectory: URL? = nil) {
         self.directory = directory
+        self.backupDirectory = backupDirectory
     }
 
-    /// For the extension: never throws and needs no write access. Without a readable file the
+    /// For the extension: never throws and writes nothing. Without a readable file the
     /// standard settings apply. Built-in types the file does not know yet are appended,
     /// switched off.
     public func load() -> AppSettings {
-        (try? load(requiringBackup: false)) ?? .standard
+        (try? load(keepingCopy: false)) ?? .standard
     }
 
     /// For the app, which saves afterwards: like `load()`, but only a missing file counts as
     /// no settings. Throws if the file cannot be read, or if it is damaged and no copy of it
     /// could be kept. The app must not save after this threw, or the user's settings are lost.
     public func loadForEditing() throws -> AppSettings {
-        try load(requiringBackup: true)
+        try load(keepingCopy: true)
     }
 
-    private func load(requiringBackup: Bool) throws -> AppSettings {
+    private func load(keepingCopy: Bool) throws -> AppSettings {
         let data: Data
         do {
             data = try PlainFile.read(file)
@@ -45,12 +49,8 @@ public struct SettingsStore: Sendable {
                 damage.found = true
             }
         }
-        if decoded == nil || damage.found {
-            do {
-                try keepCopy(of: data)
-            } catch {
-                if requiringBackup { throw error }
-            }
+        if keepingCopy, decoded == nil || damage.found {
+            try keepCopy(of: data)
         }
 
         guard var settings = decoded else { return .standard }
@@ -66,8 +66,12 @@ public struct SettingsStore: Sendable {
     /// just have saved a new one. Nothing is written for empty data, which would only replace
     /// a useful older copy, or if the copy is already there.
     private func keepCopy(of data: Data) throws {
-        guard !data.isEmpty, (try? PlainFile.read(brokenCopy)) != data else { return }
-        try data.write(to: brokenCopy, options: .atomic)
+        guard !data.isEmpty else { return }
+        guard let backupDirectory else { throw CocoaError(.fileWriteUnknown) }
+        let copy = backupDirectory.appendingPathComponent("settings.broken.json", isDirectory: false)
+        guard (try? PlainFile.read(copy)) != data else { return }
+        try FileManager.default.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
+        try data.write(to: copy, options: .atomic)
     }
 
     /// Saves nothing if the settings cannot be loaded for editing.
