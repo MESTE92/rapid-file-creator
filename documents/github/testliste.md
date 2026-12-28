@@ -17,9 +17,9 @@ Auf einem Mac oder mit einem Benutzerkonto, auf dem die App noch nie war.
 - [ ] 1.2 „Systemeinstellungen öffnen …“ klicken oder Return drücken. Muss: Die Systemeinstellungen zeigen die Stelle, an der sich die Erweiterung einschalten lässt.
 - [ ] 1.3 Erweiterung einschalten, Fenster sichtbar lassen. Muss: Schritt 1 wird innerhalb von etwa einer Sekunde abgehakt.
 - [ ] 1.4 „Ordner auswählen …“. Muss: Das Auswahlfenster zeigt den Benutzerordner. „Abbrechen“ ändert nichts.
-- [ ] 1.5 „Erlauben“. Muss: Schritt 2 ist abgehakt, „Fertig“ ist blau, macOS fragt nichts Weiteres.
-- [ ] 1.6 „Fertig“, Mac neu starten, App öffnen. Muss: Die Einstellungen erscheinen, nicht mehr die Einrichtung.
-- [ ] 1.7 Vor 1.6 einmal „Später“ statt „Fertig“ (bei offenem Schritt). Muss: Beim nächsten Öffnen kommt die Einrichtung wieder.
+- [ ] 1.5 „Später“ klicken (Schritt 2 ist noch offen), dann die App noch einmal öffnen. Muss: Die Einrichtung kommt wieder, Schritt 1 ist abgehakt, Schritt 2 offen.
+- [ ] 1.6 „Ordner auswählen …“, dann „Erlauben“. Muss: Schritt 2 ist abgehakt, „Fertig“ ist blau, macOS fragt nichts Weiteres.
+- [ ] 1.7 „Fertig“, Mac neu starten, App öffnen. Muss: Die Einstellungen erscheinen, nicht mehr die Einrichtung.
 
 ## 2. Menü an allen Orten
 
@@ -35,12 +35,12 @@ Auf einem Mac oder mit einem Benutzerkonto, auf dem die App noch nie war.
 
 ## 3. Dateien anlegen
 
-- [ ] 3.1 Jeden Typ anlegen, der von Anfang an eingeschaltet ist. Muss: richtiger Name, `json` enthält `{}`, der Finder bleibt vorn.
-- [ ] 3.2 Denselben Typ dreimal. Muss: „Neue Datei.txt“, „Neue Datei 2.txt“, „Neue Datei 3.txt“, die erste bleibt unverändert.
-- [ ] 3.3 `.env` anlegen, etwas hineinschreiben, `.env` noch einmal anlegen. Muss: Meldung, dass es die Datei schon gibt, Inhalt unverändert.
-- [ ] 3.4 Eine Datei „neue datei.txt“ (klein geschrieben) und eine Verknüpfung ins Leere mit dem Namen „Neue Datei.md“ anlegen, dann im Menü „Text“ und „Markdown“ wählen. Muss: Nichts wird überschrieben.
+- [ ] 3.1 In einem neuen, leeren Ordner jeden Typ anlegen, der von Anfang an eingeschaltet ist. Muss: richtiger Name, `json` enthält `{}`, der Finder bleibt vorn. Ausnahme `.env`: Der Hinweis dazu holt die App nach vorn.
+- [ ] 3.2 In einem neuen, leeren Ordner denselben Typ dreimal anlegen. Muss: „Neue Datei.txt“, „Neue Datei 2.txt“, „Neue Datei 3.txt“, die erste bleibt unverändert.
+- [ ] 3.3 In einem neuen, leeren Ordner `.env` anlegen, etwas hineinschreiben, `.env` noch einmal anlegen. Muss: Meldung, dass es die Datei schon gibt, Inhalt unverändert.
+- [ ] 3.4 Einen neuen, leeren Ordner anlegen. Im Terminal in diesen Ordner wechseln (`cd ` tippen, den Ordner in das Terminal-Fenster ziehen, Return). Dort `touch "neue datei.txt"` (klein geschrieben) und `ln -s fehlt "Neue Datei.md"` (Verknüpfung ins Leere) ausführen. Dann in diesem Ordner im Menü „Text“ und „Markdown“ wählen. Muss: Es entstehen „Neue Datei 2.txt“ und „Neue Datei 2.md“. Die beiden vorhandenen Einträge bleiben unverändert, eine Datei „fehlt“ entsteht nicht.
 - [ ] 3.5 Hinweis nach `.env`. Muss: Er nennt ⌘⇧. ; „Nicht mehr anzeigen“ schaltet ihn ab.
-- [ ] 3.6 Shell-Skript anlegen, Zeile ergänzen, im Terminal mit `./Name.sh` starten. Muss: läuft ohne weitere Schritte.
+- [ ] 3.6 In den Einstellungen den Typ „Shell (.sh)“ einschalten und in einem neuen, leeren Ordner anlegen. Im Terminal in den Ordner wechseln, mit `echo "echo ok" >> "Neue Datei.sh"` eine Zeile ergänzen und dann `./"Neue Datei.sh"` ausführen. Muss: Es erscheint `ok`, ohne weitere Schritte.
 - [ ] 3.7 Zeit messen. Muss: unter 1 Sekunde vom Klick bis zur Datei.
 - [ ] 3.8 Mac neu starten, erste Datei anlegen. Muss: Erweiterung noch eingeschaltet, Freigabe noch gültig, höchstens 3 Sekunden, danach unter 1 Sekunde.
 - [ ] 3.9 Im Terminal `open rapidfilecreator://wake` aufrufen. Muss: Es entsteht keine Datei und kein Fenster.
@@ -50,7 +50,7 @@ Auf einem Mac oder mit einem Benutzerkonto, auf dem die App noch nie war.
 - [ ] 4.1 „Anderer Name …“. Muss: Fenster ist vorn und hat die Tastatur; `notizen.md` und Return legt an.
 - [ ] 4.2 Vorhandenen Namen eingeben. Muss: Meldung im Fenster, die Eingabe bleibt, nichts wird überschrieben.
 - [ ] 4.3 `a/b`, `a:b`, leeres Feld. Muss: verständlicher Grund bzw. „Anlegen“ grau.
-- [ ] 4.4 „Aus Zwischenablage“ mit kopiertem Text. Muss: Vorschau, Vorschlag „Neue Datei.txt“, Inhalt der Datei gleich dem kopierten Text.
+- [ ] 4.4 In einem neuen, leeren Ordner „Aus Zwischenablage“ mit kopiertem Text. Muss: Vorschau, Vorschlag „Neue Datei.txt“, Inhalt der Datei gleich dem kopierten Text.
 - [ ] 4.5 „Aus Zwischenablage“ mit einem Bild bzw. leerer Zwischenablage. Muss: Hinweis, „Anlegen“ grau.
 - [ ] 4.6 Fragt macOS nach dem Zugriff auf die Zwischenablage, einmal ablehnen. Muss: Das Fenster erklärt, wo man es ändert.
 - [ ] 4.7 Esc und ⌘W in beiden Fenstern. Muss: Fenster zu, keine Datei, der Finder ist vorn.
@@ -60,17 +60,21 @@ Auf einem Mac oder mit einem Benutzerkonto, auf dem die App noch nie war.
 
 - [ ] 5.1 Ordner mit Umlauten, Leerzeichen, `%` und Emoji im Namen. Muss: Die Datei landet im richtigen Ordner.
 - [ ] 5.2 Dateinamen mit Umlauten, Leerzeichen, `%` und Emoji über „Anderer Name …“. Muss: genau dieser Name.
-- [ ] 5.3 Den Typ „Config (.conf)“ einschalten und einen eigenen Typ mit der Eingabe `tar.gz` anlegen; außerdem bei einem neuen Typ `.conf` eintippen (Muss dabei: Hinweis, dass er schon in der Liste steht). Dann beide Typen im Menü wählen. Muss: „Neue Datei.conf“ und „Neue Datei.tar.gz“, keine doppelten Punkte.
+- [ ] 5.3 Den Typ „Config (.conf)“ einschalten und einen eigenen Typ mit der Eingabe `tar.gz` anlegen; außerdem bei einem neuen Typ `.conf` eintippen (Muss dabei: Hinweis, dass er schon in der Liste steht). Dann beide Typen in einem neuen, leeren Ordner im Menü wählen. Muss: „Neue Datei.conf“ und „Neue Datei.tar.gz“, keine doppelten Punkte.
 - [ ] 5.4 Schreibgeschützter Ordner. Muss: verständliche Meldung, keine Datei.
 - [ ] 5.5 Volles Laufwerk mit einem Typ, der Startinhalt hat. Muss: verständliche Meldung, keine halbe Datei.
-- [ ] 5.6 Ordner nach dem Rechtsklick, aber vor der Wahl umbenennen oder löschen. Muss: Meldung, keine Datei an anderer Stelle.
-- [ ] 5.7 Einstellungsdatei absichtlich beschädigen (Sicherungskopie anlegen). Muss: Das Menü zeigt die Standardtypen, Anlegen geht, die Einstellungen sagen, dass sie nicht lesbar sind, und überschreiben die Datei nicht. Danach Kopie zurücklegen.
+- [ ] 5.6 Ordner umbenennen oder löschen, während das Menü offen ist. Im Terminal in den Testordner wechseln, `mkdir probe` ausführen und `probe` im Finder öffnen. Dann `sleep 5; mv probe probe-neu` mit Return starten, sofort auf die freie Stelle im Fenster rechtsklicken, 5 Sekunden warten und „Text“ wählen. Muss: eine Meldung und keine Datei, oder die Datei liegt in `probe-neu`. Sie entsteht nirgends sonst, und es entsteht kein neuer Ordner `probe`. Danach dasselbe mit einem neuen Ordner `probe2` und `sleep 5; rmdir probe2`. Muss: eine Meldung oder gar nichts, keine Datei, `probe2` entsteht nicht neu.
+
+Für 5.7 und 5.8 die ausgelieferte App oder ein Testkonto benutzen. Die Einstellungsdatei `settings.json` liegt in `~/Library/Group Containers/`, in dem Ordner, dessen Name auf `.de.mst-labs.rapidfilecreator` endet. Vor beiden Schritten eine Sicherungskopie der Datei an einem anderen Ort ablegen und sie danach zurücklegen. Die App beenden heißt hier: App öffnen und ⌘Q drücken.
+
+- [ ] 5.7 Beschädigte Einstellungsdatei: App beenden. Den ganzen Inhalt von `settings.json` durch das Wort `kaputt` ersetzen und sichern. Im Finder-Menü eine Datei anlegen, dann die App öffnen. Muss: Das Menü zeigt die Standardtypen, die Datei entsteht, beim Öffnen erscheint das Einrichtungsfenster (seine Schritte können schon abgehakt sein), und neben `settings.json` liegt `settings.broken.json` mit dem Inhalt `kaputt`. Danach App beenden und erst dann die Sicherungskopie zurücklegen.
+- [ ] 5.8 Nicht lesbare Einstellungsdatei: App beenden. Im Terminal in den Ordner mit `settings.json` wechseln und `chmod 000 settings.json` ausführen. Im Finder-Menü eine Datei anlegen, dann die App öffnen. Muss: Das Menü zeigt die Standardtypen, die Datei entsteht, die Einstellungen zeigen „Die Einstellungen können nicht gelesen werden und lassen sich deshalb hier nicht ändern.“ Danach App beenden und `chmod 644 settings.json` ausführen. Muss: Der Inhalt der Datei ist unverändert.
 
 ## 6. Ordnerfreigaben und Laufwerke
 
-- [ ] 6.1 Datei in einem nicht freigegebenen Ordner anlegen. Muss: Auswahlfenster; „Erlauben“ legt die Datei an, „Abbrechen“ legt nichts an.
+- [ ] 6.1 Datei in einem Ordner anlegen, den keine Freigabe abdeckt, auch nicht die für den Benutzerordner (zum Beispiel auf einem Stick). Muss: Auswahlfenster; „Erlauben“ legt die Datei an, „Abbrechen“ legt nichts an.
 - [ ] 6.2 Im Auswahlfenster einen Ordner wählen, der das Ziel nicht enthält. Muss: Meldung, keine Datei.
-- [ ] 6.3 Freigabe im Bereich „Ordner“ mit „−“ entfernen. Muss: Keine Datei wird gelöscht, beim nächsten Anlegen wird gefragt.
+- [ ] 6.3 Freigabe im Bereich „Ordner“ mit „−“ entfernen. Muss: Keine Datei wird gelöscht. Deckt keine andere Freigabe den Ort ab (auch nicht die für den Benutzerordner), wird beim nächsten Anlegen gefragt.
 - [ ] 6.4 Stick freigeben, auswerfen. Muss: „Zurzeit nicht erreichbar“, lässt sich entfernen. Wieder einstecken: ohne neue Frage nutzbar.
 - [ ] 6.5 Zwei Laufwerke mit demselben Namen nacheinander freigeben. Muss: Beide bleiben erhalten, „−“ beim einen entfernt nicht das andere. Auch beide gleichzeitig einstecken.
 - [ ] 6.6 FAT32- oder exFAT-Stick. Muss: Anlegen, Hochzählen und Freigabe wie oben.

@@ -15,7 +15,7 @@ Die Installation über Homebrew kommt mit Version 1.0. Bis dahin kannst du [die 
 Öffne die App. Das Fenster „Rapid File Creator einrichten“ zeigt zwei Schritte.
 
 1. **Finder-Erweiterung einschalten.** Klicke auf „Systemeinstellungen öffnen …“ und schalte „Rapid File Creator“ ein.
-2. **Ordner freigeben.** Klicke auf „Ordner auswählen …“, wähle einen Ordner und klicke auf „Erlauben“. Am einfachsten ist dein Benutzerordner.
+2. **Ordner freigeben.** Klicke auf „Ordner auswählen …“, wähle einen Ordner und klicke auf „Erlauben“. Am einfachsten ist dein Benutzerordner. Das Fenster, das sich öffnet, zeigt ihn schon, du kannst also einfach auf „Erlauben“ klicken.
 
 Klicke auf „Fertig“, wenn beide Schritte erledigt sind. Wenn du auf „Später“ klickst, kommt das Fenster beim nächsten Öffnen der App wieder.
 
@@ -32,11 +32,11 @@ Klicke mit der rechten Maustaste auf eine freie Stelle in einem Ordnerfenster, a
 
 Das Menü hat außerdem diese Einträge:
 
-- **Aus Zwischenablage:** legt eine Datei mit dem Text an, den du kopiert hast. Ein Fenster zeigt den Text, den Namen kannst du ändern. Es geht nur mit Text. macOS fragt vielleicht, ob die App die Zwischenablage lesen darf.
+- **Aus Zwischenablage:** legt eine Datei mit dem Text an, den du kopiert hast. Ein Fenster zeigt den Anfang des Textes, den Namen kannst du ändern. Es geht nur mit Text. macOS fragt vielleicht, ob die App die Zwischenablage lesen darf.
 - **Anderer Name …:** ein Fenster, in das du einen beliebigen Namen mit beliebiger Endung tippst. Kennt die App die Endung, bekommt die Datei den Startinhalt dieses Typs.
 - **Dateitypen verwalten …:** öffnet die Einstellungen.
 
-In diesen beiden Fenstern hängt die App keine Zahl an. Ist der Name vergeben, sagt dir das Fenster das und du kannst einen anderen eingeben.
+„Aus Zwischenablage“ schlägt einen freien Namen vor, zum Beispiel „Neue Datei 2.txt“. Einen Namen, den du eintippst, ändert die App nicht: Ist er vergeben, sagt dir das Fenster das und du kannst einen anderen eingeben.
 
 Die App arbeitet im Hintergrund. Ein Symbol im Dock hat sie nur, solange ihr Einrichtungs- oder Einstellungsfenster offen ist. Sie startet von selbst, wenn du das Menü benutzt. Die Einstellungen öffnest du, indem du die App noch einmal öffnest.
 
@@ -77,18 +77,19 @@ Der Bereich „Ordner“ zeigt die freigegebenen Ordner. Dort kannst du Ordner h
 - Die App hat keinen Netzwerkzugriff.
 - Sie erhebt keine Nutzungsdaten.
 - Sie liest die Zwischenablage nur, wenn du „Aus Zwischenablage“ wählst.
-- Andere Apps und Webseiten können sie keine Dateien anlegen lassen.
+- Webseiten und Links aus anderen Apps können sie keine Dateien anlegen lassen.
 
 ## Entfernen
 
-1. Läuft die App, öffne sie und drücke ⌘Q.
+1. Öffne die App und drücke ⌘Q.
 2. Schalte „Rapid File Creator“ in den Systemeinstellungen aus.
 3. Lege die App in den Papierkorb.
 
 Deine angelegten Dateien bleiben. Auch die Einstellungen und Ordnerfreigaben der App bleiben auf deinem Mac. Willst du sie löschen, wähle im Finder „Gehe zu“ > „Gehe zum Ordner“ und lösche:
 
 - in `~/Library/Group Containers/` den Ordner, dessen Name auf `.de.mst-labs.rapidfilecreator` endet,
-- in `~/Library/Containers/` die Ordner `de.mst-labs.rapidfilecreator` und `de.mst-labs.rapidfilecreator.finder`. Der Finder zeigt sie vielleicht unter dem Namen der App.
+- in `~/Library/Containers/` die Ordner `de.mst-labs.rapidfilecreator` und `de.mst-labs.rapidfilecreator.finder`. Der Finder zeigt sie vielleicht unter dem Namen der App,
+- in `~/Library/Application Scripts/` die Ordner, deren Name `de.mst-labs.rapidfilecreator` enthält.
 
 ## Voraussetzungen
 
@@ -100,7 +101,7 @@ macOS 14 oder neuer. Getestet ist die App unter macOS 27 auf einem Mac mit Apple
 
 ## Aus dem Quellcode bauen
 
-Du brauchst Xcode (getestet mit Xcode 27.2), [XcodeGen](https://github.com/yonaskolb/XcodeGen) und ein Apple-Entwicklerteam zum Signieren.
+Du brauchst Xcode (getestet mit Xcode 27.2), [XcodeGen](https://github.com/yonaskolb/XcodeGen), ein Apple-Entwicklerteam zum Signieren und ein Zertifikat „Apple Development“ (Xcode > Settings > Accounts).
 
 1. Kopiere `Config/Local.xcconfig.example` nach `Config/Local.xcconfig` und trage deine Team-ID als `DEVELOPMENT_TEAM` ein.
 2. Führe aus:
@@ -109,6 +110,6 @@ Du brauchst Xcode (getestet mit Xcode 27.2), [XcodeGen](https://github.com/yonas
 xcodegen generate && xcodebuild -project RapidFileCreator.xcodeproj -scheme RapidFileCreator -configuration Debug -derivedDataPath build/dd build
 ```
 
-Die App liegt danach in `build/dd/Build/Products/Debug/`.
+Die App liegt danach in `build/dd/Build/Products/Debug/`. Verschiebe sie in den Programme-Ordner, bevor du sie öffnest.
 
 Tests: `swift test --package-path Core`

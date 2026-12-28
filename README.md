@@ -15,7 +15,7 @@ Installation with Homebrew comes with version 1.0. Until then you can [build the
 Open the app. The window "Set Up Rapid File Creator" shows two steps.
 
 1. **Switch on the Finder extension.** Click "Open System Settings…" and switch on "Rapid File Creator".
-2. **Grant a folder.** Click "Choose Folder…", choose a folder and click "Allow". Your home folder is the easiest choice.
+2. **Grant a folder.** Click "Choose Folder…", choose a folder and click "Allow". Your home folder is the easiest choice. The window that opens already shows it, so you can just click "Allow".
 
 Click "Done" when both steps are done. If you click "Later", the window comes back the next time you open the app.
 
@@ -32,11 +32,11 @@ Right-click the free area of a folder window, the desktop, or one folder. Then c
 
 The menu also has these entries:
 
-- **From Clipboard:** creates a file with the text you copied. A window shows the text and lets you change the name. It works with text only. macOS may ask whether the app may read the clipboard.
+- **From Clipboard:** creates a file with the text you copied. A window shows the beginning of the text and lets you change the name. It works with text only. macOS may ask whether the app may read the clipboard.
 - **Other Name…:** a window where you type any name with any extension. If the app knows the extension, the file gets the start content of that type.
 - **Manage File Types…:** opens the settings.
 
-In these two windows the app does not add a number. If the name is taken, the window tells you and you can type another one.
+"From Clipboard" suggests a free name, for example "New File 2.txt". A name that you type is never changed: if it is taken, the window tells you and you can type another one.
 
 The app works in the background. It has an icon in the Dock only while its setup or settings window is open. It starts by itself when you use the menu. To open its settings, open the app again.
 
@@ -77,18 +77,19 @@ The pane "Folders" lists the granted folders. You can add and remove folders the
 - The app has no network access.
 - It collects no usage data.
 - It reads the clipboard only when you choose "From Clipboard".
-- Other apps and websites cannot make it create files.
+- Websites and links from other apps cannot make it create files.
 
 ## Remove
 
-1. If the app is running, open it and press ⌘Q.
+1. Open the app and press ⌘Q.
 2. Switch off "Rapid File Creator" in System Settings.
 3. Move the app to the Trash.
 
 The files you created stay. The app's settings and folder grants also stay on your Mac. If you want to delete them, choose Go > Go to Folder in Finder and delete:
 
 - in `~/Library/Group Containers/`, the folder whose name ends in `.de.mst-labs.rapidfilecreator`,
-- in `~/Library/Containers/`, the folders `de.mst-labs.rapidfilecreator` and `de.mst-labs.rapidfilecreator.finder`. Finder may show them under the name of the app.
+- in `~/Library/Containers/`, the folders `de.mst-labs.rapidfilecreator` and `de.mst-labs.rapidfilecreator.finder`. Finder may show them under the name of the app,
+- in `~/Library/Application Scripts/`, the folders whose names contain `de.mst-labs.rapidfilecreator`.
 
 ## Requirements
 
@@ -100,7 +101,7 @@ macOS 14 or newer. The app is tested on macOS 27 with an Apple chip. The build a
 
 ## Build from source
 
-You need Xcode (tested with Xcode 27.2), [XcodeGen](https://github.com/yonaskolb/XcodeGen) and an Apple developer team for signing.
+You need Xcode (tested with Xcode 27.2), [XcodeGen](https://github.com/yonaskolb/XcodeGen), an Apple developer team for signing and an "Apple Development" certificate (Xcode > Settings > Accounts).
 
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and enter your team ID as `DEVELOPMENT_TEAM`.
 2. Run:
@@ -109,6 +110,6 @@ You need Xcode (tested with Xcode 27.2), [XcodeGen](https://github.com/yonaskolb
 xcodegen generate && xcodebuild -project RapidFileCreator.xcodeproj -scheme RapidFileCreator -configuration Debug -derivedDataPath build/dd build
 ```
 
-The app is then in `build/dd/Build/Products/Debug/`.
+The app is then in `build/dd/Build/Products/Debug/`. Move it to the Applications folder before you open it.
 
 Tests: `swift test --package-path Core`
