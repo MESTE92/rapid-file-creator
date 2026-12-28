@@ -177,6 +177,75 @@ import Testing
         }
     }
 
+    @Test func aLinkAsTheSharedFolderIsNotFollowed() throws {
+        try withTemporaryFolder { folder in
+            let elsewhere = folder.appendingPathComponent("elsewhere", isDirectory: true)
+            try RequestQueue(directory: elsewhere).enqueue(request())
+            let shared = folder.appendingPathComponent("shared")
+            try FileManager.default.createSymbolicLink(at: shared, withDestinationURL: elsewhere)
+
+            #expect(RequestQueue(directory: shared).drain(now: now).isEmpty)
+            #expect(try files(elsewhere).count == 1)
+        }
+    }
+
+    @Test func linksInsideRequestsAreNeverRead() throws {
+        try withTemporaryFolder { directory in
+            let queue = RequestQueue(directory: directory)
+            try FileManager.default.createDirectory(at: requests(directory), withIntermediateDirectories: false)
+            // Valid requests, so that reading through either link would deliver one.
+            let encoded = try JSONEncoder().encode(request())
+            let symbolic = directory.appendingPathComponent("first")
+            let hard = directory.appendingPathComponent("second")
+            try encoded.write(to: symbolic)
+            try encoded.write(to: hard)
+            try FileManager.default.createSymbolicLink(
+                at: requests(directory).appendingPathComponent("symbolic.json"), withDestinationURL: symbolic)
+            try FileManager.default.linkItem(at: hard, to: requests(directory).appendingPathComponent("hard.json"))
+
+            #expect(queue.drain(now: now).isEmpty)
+            // The second name is removed, the file under its other name is not.
+            #expect(try files(directory) == ["symbolic.json"])
+            #expect(try Data(contentsOf: symbolic) == encoded)
+            #expect(try Data(contentsOf: hard) == encoded)
+        }
+    }
+
+    /// Swaps the folder for a link while it is drained. No test can stop `drain` halfway, so
+    /// this relies on many tries: it cannot fail by chance, but could miss a mistake.
+    @Test func aFolderSwappedForALinkIsNotTouched() throws {
+        try withTemporaryFolder { folder in
+            let manager = FileManager.default
+            let shared = folder.appendingPathComponent("shared", isDirectory: true)
+            let elsewhere = folder.appendingPathComponent("elsewhere", isDirectory: true)
+            try manager.createDirectory(at: requests(shared), withIntermediateDirectories: true)
+            try manager.createDirectory(at: elsewhere, withIntermediateDirectories: false)
+            let names = (0..<20).flatMap { ["\($0).json", "\($0).claimed"] }.sorted()
+            for name in names {
+                let file = elsewhere.appendingPathComponent(name)
+                try Data("keep".utf8).write(to: file)
+                try manager.setAttributes(
+                    [.modificationDate: Date(timeIntervalSinceNow: -90)], ofItemAtPath: file.path)
+            }
+            let link = folder.appendingPathComponent("link")
+            try manager.createSymbolicLink(at: link, withDestinationURL: elsewhere)
+
+            let queue = RequestQueue(directory: shared)
+            let path = requests(shared).path
+            let stop = Collected<Bool>()
+            let swapper = DispatchGroup()
+            DispatchQueue.global().async(group: swapper) {
+                // Exchanges the folder and the link in one step, again and again.
+                while stop.values.isEmpty { _ = renamex_np(path, link.path, UInt32(RENAME_SWAP)) }
+            }
+            for _ in 0..<3000 { _ = queue.drain(now: now) }
+            stop.append([true])
+            swapper.wait()
+
+            #expect(try manager.contentsOfDirectory(atPath: elsewhere.path).sorted() == names)
+        }
+    }
+
     @Test func enqueueWritesAtomically() throws {
         try withTemporaryFolder { directory in
             let queue = RequestQueue(directory: directory)

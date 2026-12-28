@@ -8,9 +8,11 @@ public struct RequestQueue: Sendable {
     // Against the real time: how long a claim or an atomic write can possibly still run.
     private static let abandonedAge: TimeInterval = 60
 
+    private let shared: URL
     private let requests: URL
 
     public init(directory: URL) {
+        shared = directory
         requests = directory.appendingPathComponent("Requests", isDirectory: true)
     }
 
@@ -24,20 +26,26 @@ public struct RequestQueue: Sendable {
     /// requests are deleted without being returned. Drains may overlap: each request is
     /// returned by at most one of them.
     public func drain(now: Date) -> [CreateRequest] {
-        // Only a real folder: through a link, files elsewhere would be taken and removed.
-        var folder = stat()
-        guard lstat(requests.path, &folder) == 0, folder.st_mode & S_IFMT == S_IFDIR else { return [] }
-        let files =
-            (try? FileManager.default.contentsOfDirectory(at: requests, includingPropertiesForKeys: nil)) ?? []
+        // Only real folders: through a link, files elsewhere would be taken and removed.
+        // Opened once, and everything happens inside what was opened: another program can
+        // swap a folder for a link at any time.
+        let flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
+        let parent = open(shared.path, flags)
+        guard parent >= 0 else { return [] }
+        defer { close(parent) }
+        let folder = openat(parent, requests.lastPathComponent, flags)
+        guard folder >= 0 else { return [] }
+        defer { close(folder) }
         var waiting: [CreateRequest] = []
-        for file in files {
+        for name in names(in: folder) {
             // Only regular files: never follow a link or remove a directory.
             var info = stat()
-            guard lstat(file.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { continue }
+            guard fstatat(folder, name, &info, AT_SYMLINK_NOFOLLOW) == 0, info.st_mode & S_IFMT == S_IFREG
+            else { continue }
 
-            if file.pathExtension != "json" {
-                removeIfAbandoned(file, modified: info.st_mtimespec)
-            } else if let data = claim(file),
+            if (name as NSString).pathExtension != "json" {
+                removeIfAbandoned(name, in: folder, modified: info.st_mtimespec)
+            } else if let data = claim(name, in: folder),
                 let request = try? JSONDecoder().decode(CreateRequest.self, from: data),
                 abs(now.timeIntervalSince(request.createdAt)) <= Self.maximumAge
             {
@@ -49,22 +57,42 @@ public struct RequestQueue: Sendable {
         }
     }
 
+    private func names(in folder: Int32) -> [String] {
+        // The stream closes the descriptor it is given, so it gets its own.
+        let copy = fcntl(folder, F_DUPFD_CLOEXEC, 0)
+        guard copy >= 0 else { return [] }
+        guard let stream = fdopendir(copy) else {
+            close(copy)
+            return []
+        }
+        defer { closedir(stream) }
+        var names: [String] = []
+        while let entry = readdir(stream) {
+            let length = Int(entry.pointee.d_namlen)
+            let name = withUnsafeBytes(of: entry.pointee.d_name) {
+                String(decoding: $0.prefix(length), as: UTF8.self)
+            }
+            if name != "." && name != ".." { names.append(name) }
+        }
+        return names
+    }
+
     /// Takes a request file for this call alone and removes it. Returns nil if another drain
     /// was first, or if the file cannot be removed and would be carried out again and again.
-    private func claim(_ file: URL) -> Data? {
+    private func claim(_ name: String, in folder: Int32) -> Data? {
         // Renaming succeeds for one caller only. Unlinking does not prove that: on APFS two
         // simultaneous calls for the same path can both succeed.
-        let claimed = requests.appendingPathComponent("\(UUID().uuidString).claimed", isDirectory: false)
-        guard rename(file.path, claimed.path) == 0 else { return nil }
-        let data = try? Data(contentsOf: claimed)
-        return unlink(claimed.path) == 0 ? data : nil
+        let claimed = "\(UUID().uuidString).claimed"
+        guard renameat(folder, name, folder, claimed) == 0 else { return nil }
+        let data = try? PlainFile.read(claimed, in: folder)
+        return unlinkat(folder, claimed, 0) == 0 ? data : nil
     }
 
     /// Removes what a crashed claim or an interrupted write left behind. Young files stay,
     /// because they may be in use right now.
-    private func removeIfAbandoned(_ file: URL, modified: timespec) {
+    private func removeIfAbandoned(_ name: String, in folder: Int32, modified: timespec) {
         if Date().timeIntervalSince1970 - TimeInterval(modified.tv_sec) > Self.abandonedAge {
-            unlink(file.path)
+            unlinkat(folder, name, 0)
         }
     }
 }

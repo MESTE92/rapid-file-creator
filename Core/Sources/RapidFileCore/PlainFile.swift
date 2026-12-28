@@ -9,8 +9,13 @@ enum PlainFile {
 
     /// Only a regular file with no second name and of a sane size, never through a link.
     static func read(_ url: URL) throws -> Data {
+        try read(url.path, in: AT_FDCWD)
+    }
+
+    /// Like `read(_:)`, with `path` relative to the open folder `directory`.
+    static func read(_ path: String, in directory: Int32) throws -> Data {
         // Non-blocking, so that a pipe cannot stop the app.
-        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        let descriptor = openat(directory, path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else {
             if errno == ENOENT { throw CocoaError(.fileReadNoSuchFile) }
             throw NotPlain()
