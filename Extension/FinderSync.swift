@@ -170,10 +170,22 @@ final class FinderSync: FIFinderSync {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         configuration.addsToRecentItems = false
-        NSWorkspace.shared.open(Self.wakeURL, configuration: configuration) { _, error in
+        let report: @Sendable (NSRunningApplication?, (any Error)?) -> Void = { _, error in
             if let error {
                 Self.logger.error("Waking the app failed: \(error, privacy: .private)")
             }
         }
+        // The app this extension is part of, in Contents/PlugIns. Left to the link alone,
+        // another copy of the app could be woken, which may read another shared folder.
+        let app = Bundle.main.bundleURL
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        guard app.pathExtension == "app" else {
+            NSWorkspace.shared.open(Self.wakeURL, configuration: configuration, completionHandler: report)
+            return
+        }
+        // Also not a copy that happens to be running.
+        configuration.allowsRunningApplicationSubstitution = false
+        NSWorkspace.shared.open(
+            [Self.wakeURL], withApplicationAt: app, configuration: configuration, completionHandler: report)
     }
 }
