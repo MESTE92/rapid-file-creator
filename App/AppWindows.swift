@@ -7,8 +7,8 @@ import RapidFileCore
 enum AppWindows {
     /// Messages lie above the app's other windows, except a folder panel that appears later.
     static let messageLevel = NSWindow.Level(rawValue: NSWindow.Level.modalPanel.rawValue + 1)
-    /// The window opened last is in front and has the keyboard, so a folder panel lies above
-    /// messages. Its level differs from theirs, by which `KeyboardHandover` knows messages.
+    /// A folder panel that opens or is raised lies above messages, as it has the keyboard then.
+    /// Its level differs from theirs, by which `KeyboardHandover` knows messages.
     static let panelLevel = NSWindow.Level(rawValue: messageLevel.rawValue + 1)
 
     /// In the order of their last use, the latest one last. AppKit cannot be asked for it:
@@ -32,10 +32,6 @@ enum AppWindows {
     static func opened(_ window: NSWindow) {
         watchKeysAndWindows()
         noteUse()
-        // A window that opens while a panel waits must not lie under it with the keyboard.
-        for case let panel as NSSavePanel in open where panel !== window {
-            panel.level = .floating
-        }
         open.removeAll { $0 === window }
         open.append(window)
     }
@@ -99,7 +95,8 @@ enum AppWindows {
         open.first { ObjectIdentifier($0) == next }?.makeKey()
     }
 
-    /// A window that gets the keyboard moves to the end of the list.
+    /// A window that gets the keyboard moves to the end of the list. A message or naming window
+    /// also comes above a waiting folder panel; the settings stay below it, at their normal level.
     private static func noteUse() {
         guard useObserver == nil else { return }
         useObserver = NotificationCenter.default.addObserver(
@@ -108,7 +105,14 @@ enum AppWindows {
             let used = (notification.object as? NSWindow).map(ObjectIdentifier.init)
             MainActor.assumeIsolated {
                 guard let index = open.firstIndex(where: { ObjectIdentifier($0) == used }) else { return }
-                open.append(open.remove(at: index))
+                let window = open.remove(at: index)
+                open.append(window)
+                guard !(window is NSSavePanel) else { return }
+                for case let panel as NSSavePanel in open {
+                    panel.level = .floating
+                }
+                // Does not change the key window, so this is not observed again.
+                window.orderFront(nil)
             }
         }
     }
