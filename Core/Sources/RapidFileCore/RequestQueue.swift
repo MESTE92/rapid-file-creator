@@ -24,6 +24,9 @@ public struct RequestQueue: Sendable {
     /// requests are deleted without being returned. Drains may overlap: each request is
     /// returned by at most one of them.
     public func drain(now: Date) -> [CreateRequest] {
+        // Only a real folder: through a link, files elsewhere would be taken and removed.
+        var folder = stat()
+        guard lstat(requests.path, &folder) == 0, folder.st_mode & S_IFMT == S_IFDIR else { return [] }
         let files =
             (try? FileManager.default.contentsOfDirectory(at: requests, includingPropertiesForKeys: nil)) ?? []
         var waiting: [CreateRequest] = []

@@ -161,6 +161,22 @@ import Testing
         }
     }
 
+    @Test func aLinkedRequestsFolderIsNotTouched() throws {
+        try withTemporaryFolder { folder in
+            let elsewhere = folder.appendingPathComponent("elsewhere", isDirectory: true)
+            let shared = folder.appendingPathComponent("shared", isDirectory: true)
+            try FileManager.default.createDirectory(at: shared, withIntermediateDirectories: false)
+            let request = CreateRequest(action: .manageTypes, folder: nil, revealsFile: false)
+            try RequestQueue(directory: elsewhere).enqueue(request)
+            let target = elsewhere.appendingPathComponent("Requests", isDirectory: true)
+            try FileManager.default.createSymbolicLink(
+                at: shared.appendingPathComponent("Requests"), withDestinationURL: target)
+
+            #expect(RequestQueue(directory: shared).drain(now: Date()).isEmpty)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: target.path).count == 1)
+        }
+    }
+
     @Test func enqueueWritesAtomically() throws {
         try withTemporaryFolder { directory in
             let queue = RequestQueue(directory: directory)
