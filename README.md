@@ -19,7 +19,7 @@ Open the app. The window "Set Up Rapid File Creator" shows two steps.
 
 Click "Done" when both steps are done. If you click "Later", the window comes back the next time you open the app.
 
-You can find the switch again in System Settings under General > Login Items & Extensions, in the section for extensions. There, view by category. The app is listed in the row "File Providers", not "Finder"; the switch is in the window that this row opens. This is the place on macOS 27. It can be different on older versions. macOS 15.0 and 15.1 have no switch for Finder extensions: update to 15.2 or newer. The button "Open System Settings…" in the app's settings, pane "General", takes you there.
+You can find the switch again in System Settings under General > Login Items & Extensions, in the section for extensions. There, view by category. The app is listed in the row "File Providers", not "Finder"; the switch is in the window that this row opens. This is the place on macOS 27. It can be different on older versions. macOS 15.0 and 15.1 have no switch for Finder extensions: update to the latest version of macOS 15. The button "Open System Settings…" in the app's settings, pane "General", takes you there.
 
 ## Use
 

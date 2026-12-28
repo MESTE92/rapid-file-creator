@@ -19,7 +19,7 @@ Die Installation über Homebrew kommt mit Version 1.0. Bis dahin kannst du [die 
 
 Klicke auf „Fertig“, wenn beide Schritte erledigt sind. Wenn du auf „Später“ klickst, kommt das Fenster beim nächsten Öffnen der App wieder.
 
-Den Schalter findest du später in den Systemeinstellungen unter Allgemein > Anmeldeobjekte & Erweiterungen, im Abschnitt für Erweiterungen. Wähle dort die Ansicht „Nach Kategorie“. Die App steht in der Zeile „Dateianbieter“, nicht „Finder“; der Schalter ist in dem Fenster, das diese Zeile öffnet. Das ist der Ort unter macOS 27. Unter älteren Versionen kann er woanders sein. macOS 15.0 und 15.1 haben keinen Schalter für Finder-Erweiterungen: Aktualisiere auf 15.2 oder neuer. Der Knopf „Systemeinstellungen öffnen …“ in den Einstellungen der App, Bereich „Allgemein“, führt dich dorthin.
+Den Schalter findest du später in den Systemeinstellungen unter Allgemein > Anmeldeobjekte & Erweiterungen, im Abschnitt für Erweiterungen. Wähle dort die Ansicht „Nach Kategorie“. Die App steht in der Zeile „Dateianbieter“, nicht „Finder“; der Schalter ist in dem Fenster, das diese Zeile öffnet. Das ist der Ort unter macOS 27. Unter älteren Versionen kann er woanders sein. macOS 15.0 und 15.1 haben keinen Schalter für Finder-Erweiterungen: Aktualisiere auf die neueste Version von macOS 15. Der Knopf „Systemeinstellungen öffnen …“ in den Einstellungen der App, Bereich „Allgemein“, führt dich dorthin.
 
 ## Benutzen
 
