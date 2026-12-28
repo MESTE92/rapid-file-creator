@@ -19,7 +19,7 @@ Open the app. The window "Set Up Rapid File Creator" shows two steps.
 
 Click "Done" when both steps are done. If you click "Later", the window comes back the next time you open the app.
 
-You can find the switch again in System Settings under General > Login Items & Extensions, in the section for extensions. There, view by category. The app is listed in the row "File Providers", not "Finder"; the switch is in the window that this row opens. This is the place on macOS 27. It can be different on older versions. The button "Open System Settings…" in the app's settings, pane "General", takes you there.
+You can find the switch again in System Settings under General > Login Items & Extensions, in the section for extensions. There, view by category. The app is listed in the row "File Providers", not "Finder"; the switch is in the window that this row opens. This is the place on macOS 27. It can be different on older versions. macOS 15.0 and 15.1 have no switch for Finder extensions: update to 15.2 or newer. The button "Open System Settings…" in the app's settings, pane "General", takes you there.
 
 ## Use
 
@@ -38,7 +38,7 @@ The menu also has these entries:
 
 "From Clipboard" suggests a free name, for example "New File 2.txt". A name that you type is never changed: if it is taken, the window tells you and you can type another one.
 
-The app works in the background. It has an icon in the Dock only while its setup or settings window is open. It starts by itself when you use the menu. To open its settings, open the app again.
+The app works in the background. Its icon appears in the Dock with the setup or settings window and stays until the last window of the app is closed. It starts by itself when you use the menu. To open its settings, open the app again.
 
 ## File types
 

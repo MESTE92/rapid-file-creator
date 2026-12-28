@@ -5,6 +5,7 @@ Ein Mensch geht die Liste vor jeder neuen Version durch. Jeder Schritt hat ein K
 **Vorbereitung**
 
 - Die App testen, die ausgeliefert wird. Nur die Abschnitte 1 bis 9 dürfen auch mit einem eigenen Bau geprüft werden.
+- Vorher alle anderen Kopien der App vom Mac entfernen, auch eigene Bauten.
 - Einen leeren Testordner anlegen. Nie in Ordnern mit wichtigen Dateien testen.
 - Bereitlegen: zwei USB-Sticks (einer mit FAT32 oder exFAT, beide mit demselben Namen umbenennbar), ein Netzlaufwerk, ein fast volles Laufwerk oder ein kleines Disk-Image.
 - Zum erneuten Prüfen des Einrichtungsfensters gibt es im Debug-Bau die Startoption `--show-onboarding` (App vorher beenden, dann `open "<Pfad zur App>" --args --show-onboarding`). Sie ersetzt den echten ersten Start in Abschnitt 1 nicht.
@@ -99,6 +100,7 @@ Für 5.7 und 5.8 die ausgelieferte App oder ein Testkonto benutzen. Die Einstell
 - [ ] 8.5 Klick auf das Dock-Symbol bei offenen Fenstern. Muss: Sie kommen nach vorn, nichts Neues öffnet sich.
 - [ ] 8.6 Nur mit der Tastatur: Einrichtung, Einstellungen und beide Namensfenster bedienen. Muss: alles Nötige erreichbar, auch mit „Tastaturnavigation“ in den Systemeinstellungen.
 - [ ] 8.7 VoiceOver: Menü im Finder, Einrichtung (Schritte „erledigt“ und „noch offen“, nicht „ausgewählt“), Typenliste mit „Nach oben“ und „Nach unten“, Knöpfe „+“ und „−“, Namensfenster mit Fehlermeldung. Muss: alles wird verständlich vorgelesen.
+- [ ] 8.8 Den Finder in den Vollbildmodus schalten und nacheinander eine Meldung (`.env` zweimal), ein Namensfenster und das Auswahlfenster auslösen. Muss: Jedes Fenster erscheint sichtbar über dem Vollbild-Finder, ohne Wechsel auf einen anderen Schreibtisch, und hat die Tastatur.
 
 ## 9. Aussehen und Sprachen
 
@@ -113,9 +115,10 @@ Für 5.7 und 5.8 die ausgelieferte App oder ein Testkonto benutzen. Die Einstell
 
 - [ ] 10.1 Über Homebrew installieren. Muss: App liegt unter „Programme“.
 - [ ] 10.2 Zum ersten Mal öffnen. Muss: keine Warnung vor einem unbekannten Entwickler, höchstens die übliche Rückfrage zu Apps aus dem Internet.
-- [ ] 10.3 Von der vorigen Version aktualisieren. Muss: Einstellungen, eigene Typen und Freigaben bleiben, die Erweiterung bleibt eingeschaltet, das Menü zeigt den neuen Stand.
+- [ ] 10.3 Von der vorigen Version aktualisieren. Muss: Einstellungen, eigene Typen und Freigaben bleiben, die Erweiterung bleibt eingeschaltet, das Menü zeigt den neuen Stand. Stammt eine Freigabe aus einem Bau mit anderer Signatur, darf sie einmal neu abgefragt werden.
 - [ ] 10.4 Entfernen wie in der README beschrieben. Muss: Kein „Neue Datei“ mehr im Menü, angelegte Dateien bleiben.
 - [ ] 10.5 Netzwerkzugriff prüfen (zum Beispiel mit der Aktivitätsanzeige). Muss: keiner.
+- [ ] 10.6 Im Terminal `lipo -archs "/Applications/Rapid File Creator.app/Contents/MacOS/RapidFileCreator"` ausführen. Muss: `x86_64 arm64`. Die App beenden und einmal mit `arch -x86_64 "/Applications/Rapid File Creator.app/Contents/MacOS/RapidFileCreator"` starten. Muss: Sie startet ohne Absturz (auf einem Mac mit Apple-Chip braucht das Rosetta).
 
 ## Ergebnis
 

@@ -19,7 +19,7 @@ Die Installation über Homebrew kommt mit Version 1.0. Bis dahin kannst du [die 
 
 Klicke auf „Fertig“, wenn beide Schritte erledigt sind. Wenn du auf „Später“ klickst, kommt das Fenster beim nächsten Öffnen der App wieder.
 
-Den Schalter findest du später in den Systemeinstellungen unter Allgemein > Anmeldeobjekte & Erweiterungen, im Abschnitt für Erweiterungen. Wähle dort die Ansicht „Nach Kategorie“. Die App steht in der Zeile „Dateianbieter“, nicht „Finder“; der Schalter ist in dem Fenster, das diese Zeile öffnet. Das ist der Ort unter macOS 27. Unter älteren Versionen kann er woanders sein. Der Knopf „Systemeinstellungen öffnen …“ in den Einstellungen der App, Bereich „Allgemein“, führt dich dorthin.
+Den Schalter findest du später in den Systemeinstellungen unter Allgemein > Anmeldeobjekte & Erweiterungen, im Abschnitt für Erweiterungen. Wähle dort die Ansicht „Nach Kategorie“. Die App steht in der Zeile „Dateianbieter“, nicht „Finder“; der Schalter ist in dem Fenster, das diese Zeile öffnet. Das ist der Ort unter macOS 27. Unter älteren Versionen kann er woanders sein. macOS 15.0 und 15.1 haben keinen Schalter für Finder-Erweiterungen: Aktualisiere auf 15.2 oder neuer. Der Knopf „Systemeinstellungen öffnen …“ in den Einstellungen der App, Bereich „Allgemein“, führt dich dorthin.
 
 ## Benutzen
 
@@ -38,7 +38,7 @@ Das Menü hat außerdem diese Einträge:
 
 „Aus Zwischenablage“ schlägt einen freien Namen vor, zum Beispiel „Neue Datei 2.txt“. Einen Namen, den du eintippst, ändert die App nicht: Ist er vergeben, sagt dir das Fenster das und du kannst einen anderen eingeben.
 
-Die App arbeitet im Hintergrund. Ein Symbol im Dock hat sie nur, solange ihr Einrichtungs- oder Einstellungsfenster offen ist. Sie startet von selbst, wenn du das Menü benutzt. Die Einstellungen öffnest du, indem du die App noch einmal öffnest.
+Die App arbeitet im Hintergrund. Ihr Symbol erscheint im Dock mit dem Einrichtungs- oder Einstellungsfenster und bleibt, bis das letzte Fenster der App geschlossen ist. Sie startet von selbst, wenn du das Menü benutzt. Die Einstellungen öffnest du, indem du die App noch einmal öffnest.
 
 ## Dateitypen
 
