@@ -80,3 +80,36 @@ func fileIsRevealedFromFreeSpaceExceptOnTheDesktopItself(path: String, freeSpace
     let nothingEnabled = AppSettings(types: [])
     #expect(MenuRules.action(tag: MenuRules.clipboardTag, title: "", in: nothingEnabled) == .clipboard)
 }
+
+private let finder: Int32 = 100
+private let app: Int32 = 200
+private let click = CGPoint(x: 50, y: 50)
+private let everywhere = CGRect(x: 0, y: 0, width: 100, height: 100)
+
+private func screenWindow(
+    _ owner: Int32, bounds: CGRect = everywhere, level: Int = 0, alpha: Double = 1
+) -> MenuRules.ScreenWindow {
+    MenuRules.ScreenWindow(owner: owner, bounds: bounds, level: level, alpha: alpha)
+}
+
+@Test func theFrontWindowUnderThePointerDecides() {
+    #expect(MenuRules.isOutsideFinder(click, windows: [screenWindow(app), screenWindow(finder)], finder: finder))
+    #expect(!MenuRules.isOutsideFinder(click, windows: [screenWindow(finder), screenWindow(app)], finder: finder))
+    // An app-modal open panel.
+    #expect(MenuRules.isOutsideFinder(click, windows: [screenWindow(app, level: 8)], finder: finder))
+}
+
+@Test func windowsThatDoNotHoldTheClickedListAreSkipped() {
+    let skipped = [
+        screenWindow(app, bounds: CGRect(x: 60, y: 60, width: 10, height: 10)),
+        // The Dock covers the whole screen at level 20, menus lie above.
+        screenWindow(app, level: 20), screenWindow(app, level: 101),
+        screenWindow(app, level: -1), screenWindow(app, alpha: 0),
+    ]
+    #expect(!MenuRules.isOutsideFinder(click, windows: skipped + [screenWindow(finder)], finder: finder))
+}
+
+@Test func unclearCasesCountAsFinder() {
+    #expect(!MenuRules.isOutsideFinder(click, windows: [], finder: finder))
+    #expect(!MenuRules.isOutsideFinder(click, windows: [screenWindow(app)], finder: nil))
+}

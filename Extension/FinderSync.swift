@@ -7,6 +7,8 @@ import os
 final class FinderSync: FIFinderSync {
     private static let logger = Logger(subsystem: "de.mst-labs.rapidfilecreator", category: "extension")
     private static let wakeURL = URL(string: "rapidfilecreator://wake")!
+    /// Where the latest free space menu was opened; by the click the pointer has moved on.
+    private var isMenuOutsideFinder = false
 
     override init() {
         super.init()
@@ -43,6 +45,7 @@ final class FinderSync: FIFinderSync {
         case .contextualMenuForContainer:
             guard FIFinderSyncController.default().targetedURL() != nil else { return nil }
             action = #selector(createOnFreeSpace(_:))
+            isMenuOutsideFinder = pointerIsOutsideFinder()
         case .contextualMenuForItems:
             guard selectedFolder() != nil else { return nil }
             action = #selector(createInSelectedFolder(_:))
@@ -85,6 +88,30 @@ final class FinderSync: FIFinderSync {
         AppGroup.location.map { SettingsStore(directory: $0).load() } ?? .standard
     }
 
+    /// Open and save dialogs show this menu too, and selecting the file would open a Finder
+    /// window behind them. The front app says nothing: Finder is not it after a right-click in
+    /// one of its windows in the background. Owner and frame need no permission.
+    private func pointerIsOutsideFinder() -> Bool {
+        // The main screen's top edge turns AppKit's coordinates into the window server's.
+        guard let top = NSScreen.screens.first?.frame.maxY,
+            let list = CGWindowListCopyWindowInfo(
+                [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+        else { return false }
+        let windows = list.compactMap { info -> MenuRules.ScreenWindow? in
+            guard let owner = info[kCGWindowOwnerPID as String] as? Int32,
+                let frame = info[kCGWindowBounds as String] as? NSDictionary,
+                let bounds = CGRect(dictionaryRepresentation: frame),
+                let level = info[kCGWindowLayer as String] as? Int,
+                let alpha = info[kCGWindowAlpha as String] as? Double
+            else { return nil }
+            return MenuRules.ScreenWindow(owner: owner, bounds: bounds, level: level, alpha: alpha)
+        }
+        let pointer = NSEvent.mouseLocation
+        let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first
+        return MenuRules.isOutsideFinder(
+            CGPoint(x: pointer.x, y: top - pointer.y), windows: windows, finder: finder?.processIdentifier)
+    }
+
     private func selectedFolder() -> URL? {
         guard let items = FIFinderSyncController.default().selectedItemURLs(), items.count == 1 else {
             return nil
@@ -100,7 +127,7 @@ final class FinderSync: FIFinderSync {
             return
         }
         let reveals = MenuRules.revealsFile(onFreeSpace: true, folder: folder, desktop: desktop())
-        send(sender, folder: folder, revealsFile: reveals)
+        send(sender, folder: folder, revealsFile: reveals && !isMenuOutsideFinder)
     }
 
     @objc private func createInSelectedFolder(_ sender: NSMenuItem) {

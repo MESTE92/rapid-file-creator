@@ -38,6 +38,32 @@ public enum MenuRules {
         return onFreeSpace && !isDesktop
     }
 
+    /// A window on screen, as the window server lists it. `bounds` count from the top left.
+    public struct ScreenWindow {
+        let owner: Int32
+        let bounds: CGRect
+        let level: Int
+        let alpha: Double
+
+        public init(owner: Int32, bounds: CGRect, level: Int, alpha: Double) {
+            self.owner = owner
+            self.bounds = bounds
+            self.level = level
+            self.alpha = alpha
+        }
+    }
+
+    /// Whether the menu was opened in another app's window, such as an open dialog. `windows`
+    /// are in front to back order. Only the levels of normal windows and panels count: the
+    /// Dock, the menu bar and menus lie higher. False if unclear.
+    public static func isOutsideFinder(_ point: CGPoint, windows: [ScreenWindow], finder: Int32?) -> Bool {
+        let front = windows.first {
+            (0..<20).contains($0.level) && $0.alpha > 0 && $0.bounds.contains(point)
+        }
+        guard let front, let finder else { return false }
+        return front.owner != finder
+    }
+
     /// The folder to create in when exactly this item is selected, or nil if it is not a
     /// folder. A symbolic link counts as what it points to; a package is not a folder, and
     /// neither is an item whose properties cannot be read.
