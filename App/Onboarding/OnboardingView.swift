@@ -84,6 +84,8 @@ private struct StepView: View {
                 .foregroundStyle(isDone ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
                 .accessibilityLabel(
                     isDone ? Text("Step \(number), done") : Text("Step \(number), not done yet"))
+                // SwiftUI reads a checkmark symbol as "selected", but nothing can be selected.
+                .accessibilityRemoveTraits(.isSelected)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                     .font(.headline)
@@ -97,6 +99,8 @@ private struct StepView: View {
                 } else if isNext {
                     Button(button, action: action)
                         .buttonStyle(.borderedProminent)
+                        // "Done" takes over only when no step is left.
+                        .keyboardShortcut(.defaultAction)
                         .padding(.top, 4)
                 } else {
                     Button(button, action: action)
