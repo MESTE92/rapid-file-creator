@@ -19,7 +19,7 @@ Open the app. The window "Set Up Rapid File Creator" shows two steps.
 
 Click "Done" when both steps are done. If you click "Later", the window comes back the next time you open the app.
 
-You can find the switch again in System Settings under General > Login Items & Extensions, in the section for extensions. This is the place on macOS 27. It can be different on older versions. The button "Open System Settings…" in the app's settings, pane "General", takes you there.
+You can find the switch again in System Settings under General > Login Items & Extensions, in the section for extensions. There, view by category. The app is listed in the row "File Providers", not "Finder"; the switch is in the window that this row opens. This is the place on macOS 27. It can be different on older versions. The button "Open System Settings…" in the app's settings, pane "General", takes you there.
 
 ## Use
 
@@ -53,13 +53,13 @@ In the settings, pane "File Types", you can:
 - add your own types with the "+" button, with any extension or a fixed name,
 - change the "Start content" of a type. Every new file of this type starts with it.
 
-"Reset" brings back the original start content of a built-in type. The "−" button deletes a type that you added yourself.
+"Reset" brings back the original start content of a built-in type. The "−" button deletes a type that you added yourself. Both ask before they do it.
 
 ## Folders
 
 The app creates files only in folders that you granted, and in everything inside them. The easiest way is to grant your home folder.
 
-If you use the menu somewhere else, for example on a USB stick, the app first shows a window to choose a folder. Choose that folder or one above it and click "Allow". Then the file is created.
+If you use the menu somewhere else, for example on a USB stick, the app first shows a window to choose a folder. It already shows the folder, so just click "Allow". Then the file is created.
 
 The pane "Folders" lists the granted folders. You can add and remove folders there. Removing a folder does not delete any file.
 
@@ -110,6 +110,6 @@ You need Xcode (tested with Xcode 27.2), [XcodeGen](https://github.com/yonaskolb
 xcodegen generate && xcodebuild -project RapidFileCreator.xcodeproj -scheme RapidFileCreator -configuration Debug -derivedDataPath build/dd build
 ```
 
-The app is then in `build/dd/Build/Products/Debug/`. Move it to the Applications folder before you open it.
+The app is then in `build/dd/Build/Products/Debug/`. It is best to move it to the Applications folder before you open it.
 
 Tests: `swift test --package-path Core`

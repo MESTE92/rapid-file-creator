@@ -19,7 +19,7 @@ Die Installation über Homebrew kommt mit Version 1.0. Bis dahin kannst du [die 
 
 Klicke auf „Fertig“, wenn beide Schritte erledigt sind. Wenn du auf „Später“ klickst, kommt das Fenster beim nächsten Öffnen der App wieder.
 
-Den Schalter findest du später in den Systemeinstellungen unter Allgemein > Anmeldeobjekte & Erweiterungen, im Abschnitt für Erweiterungen. Das ist der Ort unter macOS 27. Unter älteren Versionen kann er woanders sein. Der Knopf „Systemeinstellungen öffnen …“ in den Einstellungen der App, Bereich „Allgemein“, führt dich dorthin.
+Den Schalter findest du später in den Systemeinstellungen unter Allgemein > Anmeldeobjekte & Erweiterungen, im Abschnitt für Erweiterungen. Wähle dort die Ansicht „Nach Kategorie“. Die App steht in der Zeile „Dateianbieter“, nicht „Finder“; der Schalter ist in dem Fenster, das diese Zeile öffnet. Das ist der Ort unter macOS 27. Unter älteren Versionen kann er woanders sein. Der Knopf „Systemeinstellungen öffnen …“ in den Einstellungen der App, Bereich „Allgemein“, führt dich dorthin.
 
 ## Benutzen
 
@@ -53,13 +53,13 @@ In den Einstellungen, Bereich „Dateitypen“, kannst du:
 - mit „+“ eigene Typen anlegen, mit beliebiger Endung oder mit festem Namen,
 - den „Startinhalt“ eines Typs ändern. Er steht in jeder neuen Datei dieses Typs.
 
-„Zurücksetzen“ holt bei einem mitgelieferten Typ den ursprünglichen Startinhalt zurück. Mit „−“ löschst du einen Typ, den du selbst angelegt hast.
+„Zurücksetzen“ holt bei einem mitgelieferten Typ den ursprünglichen Startinhalt zurück. Mit „−“ löschst du einen Typ, den du selbst angelegt hast. Beide fragen vorher nach.
 
 ## Ordner
 
 Die App legt nur in Ordnern Dateien an, die du freigegeben hast, und in allem darin. Am einfachsten gibst du deinen Benutzerordner frei.
 
-Benutzt du das Menü anderswo, zum Beispiel auf einem USB-Stick, zeigt die App zuerst ein Fenster zur Ordnerwahl. Wähle dort diesen Ordner oder einen darüber und klicke auf „Erlauben“. Dann wird die Datei angelegt.
+Benutzt du das Menü anderswo, zum Beispiel auf einem USB-Stick, zeigt die App zuerst ein Fenster zur Ordnerwahl. Es zeigt den Ordner schon, du musst nur auf „Erlauben“ klicken. Dann wird die Datei angelegt.
 
 Der Bereich „Ordner“ zeigt die freigegebenen Ordner. Dort kannst du Ordner hinzufügen und entfernen. Beim Entfernen wird keine Datei gelöscht.
 
@@ -110,6 +110,6 @@ Du brauchst Xcode (getestet mit Xcode 27.2), [XcodeGen](https://github.com/yonas
 xcodegen generate && xcodebuild -project RapidFileCreator.xcodeproj -scheme RapidFileCreator -configuration Debug -derivedDataPath build/dd build
 ```
 
-Die App liegt danach in `build/dd/Build/Products/Debug/`. Verschiebe sie in den Programme-Ordner, bevor du sie öffnest.
+Die App liegt danach in `build/dd/Build/Products/Debug/`. Am besten verschiebst du sie in den Programme-Ordner, bevor du sie öffnest.
 
 Tests: `swift test --package-path Core`
