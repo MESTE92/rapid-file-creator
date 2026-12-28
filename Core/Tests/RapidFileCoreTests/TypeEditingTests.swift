@@ -150,4 +150,14 @@ import Testing
         settings.editLabel(id: "txt", to: "  ", startedWith: "Text")
         #expect(settings == .standard)
     }
+
+    @Test func theFirstAndLastTypeCannotMoveFurther() {
+        let settings = AppSettings.standard
+        let ids = settings.types.map(\.id)
+        #expect(!settings.canMoveType(id: ids[0], by: -1))
+        #expect(settings.canMoveType(id: ids[0], by: 1))
+        #expect(settings.canMoveType(id: ids[ids.count - 1], by: -1))
+        #expect(!settings.canMoveType(id: ids[ids.count - 1], by: 1))
+        #expect(!settings.canMoveType(id: "none", by: 1))
+    }
 }

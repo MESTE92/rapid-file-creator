@@ -120,10 +120,23 @@ struct TypeListView: View {
         .tag(type.id)
         .contextMenu {
             Button("Move Up") { move(type, by: -1) }
+                .disabled(!canMove(type, by: -1))
             Button("Move Down") { move(type, by: 1) }
+                .disabled(!canMove(type, by: 1))
         }
-        .accessibilityAction(named: "Move Up") { move(type, by: -1) }
-        .accessibilityAction(named: "Move Down") { move(type, by: 1) }
+        // Not offered where there is no place to move to.
+        .accessibilityActions {
+            if canMove(type, by: -1) {
+                Button("Move Up") { move(type, by: -1) }
+            }
+            if canMove(type, by: 1) {
+                Button("Move Down") { move(type, by: 1) }
+            }
+        }
+    }
+
+    private func canMove(_ type: FileType, by step: Int) -> Bool {
+        model.settings?.canMoveType(id: type.id, by: step) == true
     }
 
     private func move(_ type: FileType, by step: Int) {

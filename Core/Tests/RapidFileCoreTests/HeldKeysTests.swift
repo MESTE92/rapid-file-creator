@@ -9,14 +9,25 @@ import Testing
         return keys
     }
 
-    private func drops(_ keys: inout HeldKeys, _ press: HeldKeys.Press, answer: Bool = true) -> Bool {
-        keys.drops(press, isAnswer: answer)
+    private func drops(
+        _ keys: inout HeldKeys, _ press: HeldKeys.Press, answer: Bool = true, cancel: Bool = false
+    ) -> Bool {
+        keys.drops(press, isAnswer: answer, isCancel: cancel)
     }
 
     @Test func repeatsPassWhileNoWindowWasClosed() {
         var keys = HeldKeys()
         let dropped = drops(&keys, .repeated)
         #expect(!dropped)
+    }
+
+    /// Also in a window that is not tracked, such as "About".
+    @Test func repeatedCancelKeysAreAlwaysDropped() {
+        var keys = HeldKeys()
+        let untouched = drops(&keys, .repeated, cancel: true)
+        _ = drops(&keys, .down, cancel: true)
+        let afterPress = drops(&keys, .repeated, cancel: true)
+        #expect(untouched && afterPress)
     }
 
     @Test func repeatedAnswersAreDroppedAfterAClose() {
@@ -26,11 +37,11 @@ import Testing
         #expect(first && second)
     }
 
-    @Test func otherKeysMayRepeat() {
+    /// ⌘ let go before W: the "w" still repeating must not be typed.
+    @Test func everyRepeatIsDroppedAfterAClose() {
         var keys = closed()
         let letter = drops(&keys, .repeated, answer: false)
-        let answer = drops(&keys, .repeated)
-        #expect(!letter && answer)
+        #expect(letter)
     }
 
     @Test func releasingAnAnswerKeyEndsIt() {

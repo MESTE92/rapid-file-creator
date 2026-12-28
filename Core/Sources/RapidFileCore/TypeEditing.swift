@@ -66,9 +66,15 @@ extension AppSettings {
         types.insert(contentsOf: moved, at: to - from.count(in: 0..<to))
     }
 
+    /// Whether there is a place one up (-1) or down (1) from where the type is.
+    public func canMoveType(id: String, by step: Int) -> Bool {
+        guard let index = types.firstIndex(where: { $0.id == id }) else { return false }
+        return types.indices.contains(index + step)
+    }
+
     /// One place up (-1) or down (1).
     public mutating func moveType(id: String, by step: Int) {
-        guard let index = types.firstIndex(where: { $0.id == id }), types.indices.contains(index + step)
+        guard canMoveType(id: id, by: step), let index = types.firstIndex(where: { $0.id == id })
         else { return }
         types.swapAt(index, index + step)
     }

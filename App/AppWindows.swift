@@ -13,7 +13,7 @@ enum AppWindows {
     private static var open: [NSWindow] = []
     private static var keyMonitor: Any?
     private static var useObserver: NSObjectProtocol?
-    private static var sheetObserver: NSObjectProtocol?
+    private static var windowObservers: [NSObjectProtocol] = []
     private static var heldKeys = HeldKeys()
     /// Called when the last open window has been closed and none followed it.
     static var lastClosed: (() -> Void)?
@@ -27,10 +27,18 @@ enum AppWindows {
     }
 
     static func opened(_ window: NSWindow) {
-        ignoreHeldKeys()
+        watchKeysAndWindows()
         noteUse()
         open.removeAll { $0 === window }
         open.append(window)
+    }
+
+    /// All open windows to the front, the one used last with the keyboard.
+    static func bringForward() {
+        let windows = open
+        comeForward()
+        windows.forEach { $0.orderFront(nil) }
+        windows.last?.makeKeyAndOrderFront(nil)
     }
 
     static func closed(_ window: NSWindow) {
@@ -50,9 +58,17 @@ enum AppWindows {
 
     /// Return, Enter on the number pad, Esc, ⌘. or ⌘W: the keys that answer or close a window.
     static func isAnswer(_ event: NSEvent) -> Bool {
-        [36, 76, 53].contains(event.keyCode)
-            || event.modifierFlags.contains(.command)
-                && ["w", "."].contains(event.charactersIgnoringModifiers)
+        [36, 76].contains(event.keyCode) || isCancel(event)
+    }
+
+    /// Esc, ⌘. or ⌘W, also as a non-Latin keyboard layout produces them with ⌘.
+    private static func isCancel(_ event: NSEvent) -> Bool {
+        if event.keyCode == 53 { return true }
+        guard event.modifierFlags.contains(.command) else { return false }
+        let keys: [String?] = [
+            event.charactersIgnoringModifiers, event.characters(byApplyingModifiers: .command),
+        ]
+        return keys.contains { $0 == "w" || $0 == "." }
     }
 
     /// The release of such a key; ⌘ may have been let go before the letter.
@@ -92,17 +108,37 @@ enum AppWindows {
 
     /// Drops keys still held from a window that was closed, in every window and in sheets.
     /// Messages and naming windows drop more of them; a folder panel cannot do that itself.
-    private static func ignoreHeldKeys() {
+    /// Also lets the app quit while a sheet is open.
+    private static func watchKeysAndWindows() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
             drops(event) ? nil : event
         }
-        // Sheets are not tracked, but a key held on one must not reach the window below.
-        sheetObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didEndSheetNotification, object: nil, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated { heldKeys.windowClosed() }
+        let center = NotificationCenter.default
+        // Sheets and windows such as "About" are not tracked, but a key held on one must not
+        // reach the window below.
+        windowObservers = [NSWindow.didEndSheetNotification, NSWindow.willCloseNotification].map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { notification in
+                let window = notification.object as? NSWindow
+                MainActor.assumeIsolated {
+                    // Not for the helper windows that come and go while the user types.
+                    if name == NSWindow.willCloseNotification && window?.styleMask.contains(.titled) != true {
+                        return
+                    }
+                    heldKeys.windowClosed()
+                }
+            }
         }
+        // A sheet holds back ⌘Q unless told otherwise; quitting only loses what was typed in it.
+        windowObservers.append(
+            center.addObserver(forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main) {
+                notification in
+                let parent = notification.object as? NSWindow
+                MainActor.assumeIsolated {
+                    // The sheet is attached only after this notification.
+                    _ = Task { parent?.attachedSheet?.preventsApplicationTerminationWhenModal = false }
+                }
+            })
     }
 
     private static func drops(_ event: NSEvent) -> Bool {
@@ -110,7 +146,11 @@ enum AppWindows {
             return heldKeys.drops(.up, isAnswer: isAnswerRelease(event))
         }
         let isAnswer = isAnswer(event)
-        if heldKeys.drops(event.isARepeat ? .repeated : .down, isAnswer: isAnswer) { return true }
+        if heldKeys.drops(
+            event.isARepeat ? .repeated : .down, isAnswer: isAnswer, isCancel: isCancel(event))
+        {
+            return true
+        }
         return event.isARepeat && event.window is NSSavePanel && isAnswer
     }
 }

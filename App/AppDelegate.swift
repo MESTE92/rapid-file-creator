@@ -14,6 +14,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.make(forDockApp: false)
+        // Taken over from AppKit: its handler for links brings an app that has a window
+        // forward, although the extension opens them in the background.
+        NSAppleEventManager.shared().setEventHandler(
+            self, andSelector: #selector(openLink(_:reply:)),
+            forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
         // Before any wake-up can be delivered.
         access.restore()
         if let directory = AppGroup.directory {
@@ -42,9 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         processPending()
     }
 
-    /// The user opened the app while it was already running in the background.
+    /// The user opened the app while it was already running, or clicked its Dock icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if let windows {
+        if sender.activationPolicy() == .regular && AppWindows.hasOpenWindows {
+            AppWindows.bringForward()
+        } else if let windows {
             windows.showForUserStart()
         } else {
             reportUnusable()
@@ -68,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Every link of our scheme only means: look into the queue. The link carries no data
     /// and is not read, so other apps and web pages cannot have anything created.
-    func application(_ application: NSApplication, open urls: [URL]) {
+    @objc private func openLink(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         openedLink = true
         // The user clicked again: a panel that waits for an answer may be out of sight.
         access.raisePanel()
