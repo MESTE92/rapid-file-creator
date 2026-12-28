@@ -115,7 +115,7 @@ Für 5.7 und 5.8 die ausgelieferte App oder ein Testkonto benutzen. Die Einstell
 
 - [ ] 10.1 Über Homebrew installieren. Muss: App liegt unter „Programme“.
 - [ ] 10.2 Zum ersten Mal öffnen. Muss: keine Warnung vor einem unbekannten Entwickler, höchstens die übliche Rückfrage zu Apps aus dem Internet.
-- [ ] 10.3 Von der vorigen Version aktualisieren. Muss: Einstellungen, eigene Typen und Freigaben bleiben, die Erweiterung bleibt eingeschaltet, das Menü zeigt den neuen Stand. Stammt eine Freigabe aus einem Bau mit anderer Signatur, darf sie einmal neu abgefragt werden.
+- [ ] 10.3 Von der vorigen Version aktualisieren. Muss: Einstellungen, eigene Typen und Freigaben bleiben, die Erweiterung bleibt eingeschaltet, das Menü zeigt den neuen Stand. Stammt eine Freigabe aus einem Bau mit anderer Signatur, darf sie einmal neu abgefragt werden. Lief die App beim Aktualisieren, darf sich danach einmal das Einstellungsfenster öffnen.
 - [ ] 10.4 Entfernen wie in der README beschrieben. Muss: Kein „Neue Datei“ mehr im Menü, angelegte Dateien bleiben.
 - [ ] 10.5 Netzwerkzugriff prüfen (zum Beispiel mit der Aktivitätsanzeige). Muss: keiner.
 - [ ] 10.6 Im Terminal `lipo -archs "/Applications/Rapid File Creator.app/Contents/MacOS/RapidFileCreator"` ausführen. Muss: `x86_64 arm64`. Die App beenden und einmal mit `arch -x86_64 "/Applications/Rapid File Creator.app/Contents/MacOS/RapidFileCreator"` starten. Muss: Sie startet ohne Absturz (auf einem Mac mit Apple-Chip braucht das Rosetta).
