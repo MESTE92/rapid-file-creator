@@ -86,7 +86,7 @@ unregister_copies() {
         # An app that was never registered makes lsregister fail: that must not matter.
         while IFS= read -r -d '' copy; do
             "$lsregister" -u "$copy" >/dev/null 2>&1 || true
-        done < <(find "$dir" -type d -name '*.app' -print0)
+        done < <(find "$dir" -type d -name '*.app' -print0 || true)
     done
 }
 cleanup() {
