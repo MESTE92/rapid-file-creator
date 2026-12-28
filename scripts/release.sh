@@ -74,8 +74,20 @@ else
         die "notarytool cannot use the keychain profile '$profile' (xcrun notarytool store-credentials)"
 fi
 
-# Copies of the app left behind could be registered as a second Finder extension.
-cleanup() { rm -rf "${work:?}"; }
+# xcodebuild archive registers the copy it builds, and Finder may run the extension from there.
+# Records left behind keep the installed copy out of Finder's menu, so unregister every app
+# below $work, and nothing else, while its files still exist.
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+cleanup() {
+    local copy
+    if [[ -d $work && -x $lsregister ]]; then
+        # An app that was never registered makes lsregister fail: that must not matter.
+        while IFS= read -r -d '' copy; do
+            "$lsregister" -u "$copy" >/dev/null 2>&1 || true
+        done < <(find "$work" -type d -name '*.app' -print0)
+    fi
+    rm -rf "${work:?}"
+}
 cleanup
 mkdir -p "$work"
 trap cleanup EXIT
