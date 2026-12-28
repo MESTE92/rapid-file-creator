@@ -65,7 +65,7 @@ enum AppWindows {
     }
 
     /// Esc, ⌘. or ⌘W, also as a non-Latin keyboard layout produces them with ⌘.
-    private static func isCancel(_ event: NSEvent) -> Bool {
+    static func isCancel(_ event: NSEvent) -> Bool {
         if event.keyCode == 53 { return true }
         guard event.modifierFlags.contains(.command) else { return false }
         let keys: [String?] = [

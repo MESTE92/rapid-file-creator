@@ -11,7 +11,7 @@ final class MessagePresenter: NSObject {
 
     private var keyMonitor: Any?
 
-    /// "OK" is the default, also chosen by Esc and ⌘W; `button` adds a second one that also runs `action`.
+    /// "OK" is the default, also chosen by Esc, ⌘. and ⌘W; `button` adds a second one that also runs `action`.
     func show(_ title: String, _ text: String, button extra: String? = nil, action: (() -> Void)? = nil) {
         if keyMonitor == nil {
             keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -55,10 +55,7 @@ final class MessagePresenter: NSObject {
         guard let alert = alerts.first(where: { $0.alert.window == event.window })?.alert else { return event }
         // A key still held from the window before must not answer a message unread.
         if event.isARepeat { return nil }
-        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
-        let isClose = modifiers == .command && event.charactersIgnoringModifiers == "w"
-        let isEscape = event.keyCode == 53
-        guard isEscape || isClose else { return event }
+        guard AppWindows.isCancel(event) else { return event }
         alert.buttons.first?.performClick(nil)
         return nil
     }
