@@ -236,7 +236,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose Folder …"
+            "value" : "Choose Folder…"
           }
         }
       }
@@ -972,7 +972,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open System Settings …"
+            "value" : "Open System Settings…"
           }
         }
       }
@@ -1180,7 +1180,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings …"
+            "value" : "Settings…"
           }
         }
       }
