@@ -1,38 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "From Clipboard" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus Zwischenablage"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From Clipboard"
-          }
-        }
-      }
-    },
-    "Manage File Types …" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dateitypen verwalten …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage File Types…"
-          }
-        }
-      }
-    },
     "New File" : {
       "localizations" : {
         "de" : {
@@ -45,22 +13,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New File"
-          }
-        }
-      }
-    },
-    "Other Name …" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anderer Name …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other Name…"
           }
         }
       }

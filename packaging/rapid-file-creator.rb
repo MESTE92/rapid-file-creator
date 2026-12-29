@@ -18,7 +18,7 @@ cask "rapid-file-creator" do
   app "Rapid File Creator.app"
 
   # The Finder extension keeps running after the app has quit, so it is named too.
-  # Homebrew reopens what it quit: after an upgrade the settings window may open once.
+  # Homebrew reopens what it quit: after an upgrade the app's note may open once.
   uninstall quit: [
     "de.mst-labs.rapidfilecreator",
     "de.mst-labs.rapidfilecreator.finder",

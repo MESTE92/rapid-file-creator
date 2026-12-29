@@ -54,7 +54,6 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.application-groups: [$(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator]
         com.apple.security.files.user-selected.read-write: true
-        com.apple.security.files.user-selected.executable: true
         com.apple.security.files.bookmarks.app-scope: true
     settings:
       base:

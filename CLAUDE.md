@@ -2,19 +2,19 @@
 
 ## Zweck
 
-macOS-App mit Finder-Erweiterung: Rechtsklick in einem Ordner oder auf dem Schreibtisch, Dateityp wählen, und die neue Datei ist da (txt, md, log, yaml, json, .env, csv und weitere). Sie macht nur das und wird bewusst kein Werkzeugkasten.
+Sehr kleine macOS-App mit Finder-Erweiterung: Rechtsklick in einem Ordner oder auf dem Schreibtisch, „Neue Datei“, Typ wählen, und die Datei ist da und markiert. Es gibt genau fünf Typen: txt, md, json, xml, yaml. Sie macht nur das: keine Einstellungen, keine Zwischenablage, keine eigenen Typen. Die frühere große Fassung liegt im Git-Zweig `version-1`.
 
 ## Technik
 
-- Swift und SwiftUI, ab macOS 14, für Apple-Chips und Intel
-- App: Einstellungen, erster Start, Ordnerfreigaben, legt die Dateien an
-- Finder-Erweiterung (Finder Sync): zeigt nur das Menü und schreibt selbst keine Dateien
-- Kern als eigenes Swift-Paket ohne Oberfläche, mit automatischen Tests
+- Swift und AppKit, ab macOS 14, für Apple-Chips und Intel
+- App (`App/AppDelegate.swift`): ohne Fenster und Dock-Symbol, hält die Ordnerfreigaben und legt die Dateien an
+- Finder-Erweiterung (`Extension/FinderSync.swift`): zeigt nur das Menü und schreibt selbst keine Dateien. Sie legt einen Auftrag in den gemeinsamen Ordner und weckt die App mit `rapidfilecreator://wake`
+- Kern (`Core/`): Swift-Paket ohne Oberfläche mit Dateitypen, Anlegen und Auftragsliste, mit automatischen Tests
 - App-Kennung: `de.mst-labs.rapidfilecreator`
 
 ## Oberfläche
 
-Native Mac-Oberfläche mit SwiftUI nach Apples Gestaltungsregeln (Skill `apple-design-guidelines`). Deutsch und Englisch.
+Nur das Finder-Menü, ein Hinweis beim Öffnen der App und die Ordnerfrage von macOS. Deutsch und Englisch. Bewusst schlank halten: neue Funktionen nur auf ausdrücklichen Wunsch.
 
 ## Befehle
 

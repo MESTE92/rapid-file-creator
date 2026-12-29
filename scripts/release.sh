@@ -44,7 +44,7 @@ log=$root/build/release/$name.log
 
 # Checks before anything is built.
 [[ ! -e $out ]] || die "$out already exists, move or delete it first"
-for tool in git swift xcodegen xcodebuild xcrun codesign security lipo strings ditto shasum; do
+for tool in git swift xcodegen xcodebuild xcrun codesign security lipo ditto shasum; do
     command -v "$tool" >/dev/null || die "$tool is missing"
 done
 [[ -f Config/Local.xcconfig ]] || die "Config/Local.xcconfig is missing, see README"
@@ -158,10 +158,6 @@ for bundle in "$app" "$extension"; do
     [[ $(plist_value "$bundle/Contents/Info.plist" CFBundleShortVersionString) == "$version" &&
         $(plist_value "$bundle/Contents/Info.plist" CFBundleVersion) == "$build_number" ]] ||
         die "$what does not have version $version ($build_number)"
-    strings -a "$executable" >"$work/strings.txt"
-    if grep -q -F -e --show-onboarding "$work/strings.txt"; then
-        die "$what contains the Debug start option --show-onboarding"
-    fi
 done
 
 # Nothing of this Mac may be shipped. A development certificate can name its owner, so a
