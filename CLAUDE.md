@@ -33,9 +33,11 @@ xcodegen generate && xcodebuild -project RapidFileCreator.xcodeproj -scheme Rapi
 - `documents/github/` darf veröffentlicht werden.
 - `documents/privat/` und `CLAUDE.local.md` bleiben lokal: nicht committen und nicht in veröffentlichte Dateien übernehmen.
 - `.env` enthält echte Werte und wird nie gelesen oder committet. Neue Variablen ohne Wert in `.env.example` eintragen.
+- `graphify-out/` bleibt lokal und wird nicht committet.
 
 ## Konventionen
 
+- Git: Jedes Vorhaben auf einem eigenen Branch von `dev` mit englischem Namen (`feature/…`, `fix/…`). Funktioniert es, in `dev` mergen. In `main` wird nur `dev` gemergt.
 - Nie eine vorhandene Datei überschreiben.
 - App und Erweiterung laufen in der Sandbox, damit dieselbe App für Homebrew und App Store taugt.
 - Nur die eigene Erweiterung darf Dateien anlegen lassen. Anfragen anderer Apps oder von Webseiten ignorieren.

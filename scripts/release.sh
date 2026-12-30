@@ -47,7 +47,7 @@ log=$root/build/release/$name.log
 for tool in git swift xcodegen xcodebuild xcrun codesign security lipo ditto shasum; do
     command -v "$tool" >/dev/null || die "$tool is missing"
 done
-[[ -f Config/Local.xcconfig ]] || die "Config/Local.xcconfig is missing, see README"
+[[ -f Config/Local.xcconfig ]] || die "Config/Local.xcconfig is missing, see documents/github/build.md"
 team=$(sed -n 's/^[[:space:]]*DEVELOPMENT_TEAM[[:space:]]*=[[:space:]]*\([A-Z0-9]*\).*/\1/p' Config/Local.xcconfig | tail -1)
 [[ -n $team ]] || die "Config/Local.xcconfig has no DEVELOPMENT_TEAM"
 # XcodeGen takes every file in these folders, also one git does not show. It leaves
