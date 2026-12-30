@@ -14,9 +14,8 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/*.graphify-bak
 
-# graphify: nur der Graph selbst wird geteilt
-graphify-out/*
-!graphify-out/graph.json
+# graphify: der Code-Graph bleibt lokal
+graphify-out/
 
 # Editor und System
 .vscode/
