@@ -7,7 +7,7 @@ A very small Mac app that adds "New File" to the right-click menu of Finder. It 
 ## Install
 
 ```bash
-brew install --cask mst-labs/tap/rapid-file-creator
+brew install --cask MESTE92/tap/rapid-file-creator
 ```
 
 Requires macOS 14 or newer.
