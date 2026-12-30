@@ -32,7 +32,7 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 
 app_name="Rapid File Creator"
-bundle_id=de.mst-labs.rapidfilecreator
+bundle_id=io.github.meste92.rapidfilecreator
 profile=${RFC_NOTARY_PROFILE:-rapid-file-creator}
 owner=${RFC_GITHUB_OWNER:-}
 [[ -z $owner || $owner =~ ^[A-Za-z0-9-]+$ ]] || die "RFC_GITHUB_OWNER is not a GitHub account name"

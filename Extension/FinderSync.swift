@@ -6,7 +6,7 @@ import os
 /// Shows "New File" in Finder's context menu and passes the choice on to the app. It creates
 /// no files itself: only the app has the user's permission for folders.
 final class FinderSync: FIFinderSync {
-    private static let logger = Logger(subsystem: "de.mst-labs.rapidfilecreator", category: "extension")
+    private static let logger = Logger(subsystem: "io.github.meste92.rapidfilecreator", category: "extension")
     private static let wakeURL = URL(string: "rapidfilecreator://wake")!
     /// Where the latest free space menu was opened; by the click the pointer has moved on.
     private var isMenuOutsideFinder = false

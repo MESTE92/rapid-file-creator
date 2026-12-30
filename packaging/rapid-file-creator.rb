@@ -20,14 +20,14 @@ cask "rapid-file-creator" do
   # The Finder extension keeps running after the app has quit, so it is named too.
   # Homebrew reopens what it quit: after an upgrade the app's note may open once.
   uninstall quit: [
-    "de.mst-labs.rapidfilecreator",
-    "de.mst-labs.rapidfilecreator.finder",
+    "io.github.meste92.rapidfilecreator",
+    "io.github.meste92.rapidfilecreator.finder",
   ]
 
   zap trash: [
-    "~/Library/Application Scripts/*de.mst-labs.rapidfilecreator*",
-    "~/Library/Containers/de.mst-labs.rapidfilecreator",
-    "~/Library/Containers/de.mst-labs.rapidfilecreator.finder",
-    "~/Library/Group Containers/*.de.mst-labs.rapidfilecreator",
+    "~/Library/Application Scripts/*io.github.meste92.rapidfilecreator*",
+    "~/Library/Containers/io.github.meste92.rapidfilecreator",
+    "~/Library/Containers/io.github.meste92.rapidfilecreator.finder",
+    "~/Library/Group Containers/*.io.github.meste92.rapidfilecreator",
   ]
 end

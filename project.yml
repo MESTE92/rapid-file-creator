@@ -40,9 +40,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
-        AppGroupID: $(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator
+        AppGroupID: $(DEVELOPMENT_TEAM).io.github.meste92.rapidfilecreator
         CFBundleURLTypes:
-          - CFBundleURLName: de.mst-labs.rapidfilecreator
+          - CFBundleURLName: io.github.meste92.rapidfilecreator
             CFBundleURLSchemes: [rapidfilecreator]
         # The sidebar glyph for drives; without it Finder shows the app icon there.
         CFBundleIcons:
@@ -52,12 +52,12 @@ targets:
       path: App/RapidFileCreator.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        com.apple.security.application-groups: [$(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator]
+        com.apple.security.application-groups: [$(DEVELOPMENT_TEAM).io.github.meste92.rapidfilecreator]
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.files.bookmarks.app-scope: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: de.mst-labs.rapidfilecreator
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.meste92.rapidfilecreator
         # The bundle carries the name people see, for example in System Settings.
         PRODUCT_NAME: Rapid File Creator
         PRODUCT_MODULE_NAME: RapidFileCreator
@@ -78,7 +78,7 @@ targets:
         CFBundleDisplayName: Rapid File Creator
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        AppGroupID: $(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator
+        AppGroupID: $(DEVELOPMENT_TEAM).io.github.meste92.rapidfilecreator
         NSExtension:
           NSExtensionPointIdentifier: com.apple.FinderSync
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FinderSync
@@ -86,7 +86,7 @@ targets:
       path: Extension/RapidFileCreatorFinder.entitlements
       properties:
         com.apple.security.app-sandbox: true
-        com.apple.security.application-groups: [$(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator]
+        com.apple.security.application-groups: [$(DEVELOPMENT_TEAM).io.github.meste92.rapidfilecreator]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: de.mst-labs.rapidfilecreator.finder
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.meste92.rapidfilecreator.finder
