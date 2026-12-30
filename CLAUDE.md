@@ -2,7 +2,7 @@
 
 ## Zweck
 
-Sehr kleine macOS-App mit Finder-Erweiterung: Rechtsklick in einem Ordner oder auf dem Schreibtisch, „Neue Datei“, Typ wählen, und die Datei ist da und markiert. Es gibt genau fünf Typen: txt, md, json, xml, yaml. Sie macht nur das: keine Einstellungen, keine Zwischenablage, keine eigenen Typen. Die frühere große Fassung liegt im Git-Zweig `version-1`.
+Sehr kleine macOS-App mit Finder-Erweiterung: Rechtsklick in einem Ordner oder auf dem Schreibtisch, „Neue Datei“, Typ wählen, und die Datei ist da und markiert. Es gibt genau fünf Typen: txt, md, json, xml, yaml. Sie macht nur das: keine Einstellungen, keine Zwischenablage, keine eigenen Typen.
 
 ## Technik
 
