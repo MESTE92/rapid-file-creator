@@ -10,7 +10,7 @@ Sehr kleine macOS-App mit Finder-Erweiterung: Rechtsklick in einem Ordner oder a
 - App (`App/AppDelegate.swift`): ohne Fenster und Dock-Symbol, hält die Ordnerfreigaben und legt die Dateien an
 - Finder-Erweiterung (`Extension/FinderSync.swift`): zeigt nur das Menü und schreibt selbst keine Dateien. Sie legt einen Auftrag in den gemeinsamen Ordner und weckt die App mit `rapidfilecreator://wake`
 - Kern (`Core/`): Swift-Paket ohne Oberfläche mit Dateitypen, Anlegen und Auftragsliste, mit automatischen Tests
-- App-Kennung: `de.mst-labs.rapidfilecreator`
+- App-Kennung: `io.github.meste92.rapidfilecreator`
 
 ## Oberfläche
 

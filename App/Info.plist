@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>AppGroupID</key>
-	<string>$(DEVELOPMENT_TEAM).de.mst-labs.rapidfilecreator</string>
+	<string>$(DEVELOPMENT_TEAM).io.github.meste92.rapidfilecreator</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -32,7 +32,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>de.mst-labs.rapidfilecreator</string>
+			<string>io.github.meste92.rapidfilecreator</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>rapidfilecreator</string>
