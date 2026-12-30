@@ -7,8 +7,11 @@ A very small Mac app that adds "New File" to the right-click menu of Finder. It 
 ## Install
 
 ```bash
+brew trust --cask MESTE92/tap/rapid-file-creator
 brew install --cask MESTE92/tap/rapid-file-creator
 ```
+
+The first line is needed because Homebrew installs from third-party taps only after you trust them. If your Homebrew does not know `brew trust`, leave it out.
 
 Requires macOS 14 or newer.
 
@@ -18,6 +21,8 @@ Requires macOS 14 or newer.
 2. Switch on "Rapid File Creator" in System Settings.
 
 On macOS 27 the switch is under General > Login Items & Extensions, in the row "File Providers".
+
+If "New File" does not appear in Finder afterwards, restart Finder: hold the Option key, right-click the Finder icon in the Dock and choose "Relaunch".
 
 ## Use
 
